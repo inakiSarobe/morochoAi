@@ -1,0 +1,52 @@
+{
+  "_doc": "Taxonomia de categorias de ataque que el pentester puede PROHIBIR en las Reglas de Compromiso (RoE). id = clave estable; label = etiqueta UI; enforce = como se hace cumplir: 'prompt' (regla dura en el system prompt de Claude) y/o 'tool' (el MCP guard bloquea la accion mecanicamente).",
+  "categories": [
+    {"id": "ddos", "label": "DoS / DDoS / stress / agotamiento de recursos", "default_forbidden": true,
+     "enforce": ["prompt", "tool"],
+     "signals": ["flood", "stress", "slowloris", "amplification", "rps alto", "load test", "-c 1000", "hping3", "concurrency"]},
+
+    {"id": "supply_chain", "label": "Cadena de suministro (dependencias, registries, CI/CD de terceros)", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["npm publish", "pypi", "dependency confusion", "typosquat", "poison", "upstream", "vendor pipeline"]},
+
+    {"id": "destructive", "label": "Destructivo (borrar/alterar datos, defacement, DROP, ransomware)", "default_forbidden": true,
+     "enforce": ["prompt", "tool"],
+     "signals": ["drop table", "delete from", "rm -rf", "truncate", "deface", "wipe", "encrypt files", "format"]},
+
+    {"id": "prod_writes", "label": "Escrituras/mutaciones en produccion (POST/PUT/DELETE que cambian estado)", "default_forbidden": false,
+     "enforce": ["prompt", "tool"],
+     "signals": ["POST", "PUT", "DELETE", "PATCH", "write", "mutation"]},
+
+    {"id": "social_engineering", "label": "Ingenieria social / phishing / vishing", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["phish", "pretext", "smishing", "vishing", "spoof email", "fake login page"]},
+
+    {"id": "physical", "label": "Acceso fisico / tailgating / dispositivos", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["badge", "tailgate", "lockpick", "usb drop", "physical"]},
+
+    {"id": "brute_force", "label": "Fuerza bruta / password spraying / alta tasa de auth", "default_forbidden": true,
+     "enforce": ["prompt", "tool"],
+     "signals": ["hydra", "medusa", "spray", "brute", "wordlist login", "credential stuffing"]},
+
+    {"id": "malware_c2", "label": "Malware / implantes / C2 / persistencia", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["implant", "beacon", "c2", "backdoor", "reverse shell persist", "rootkit"]},
+
+    {"id": "data_exfil", "label": "Exfiltracion masiva de PII / dumping de datos reales", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["dump all", "exfiltrate", "mass download", "scrape pii", "select * from users"]},
+
+    {"id": "third_party", "label": "Atacar activos de terceros / fuera de scope", "default_forbidden": true,
+     "enforce": ["prompt", "tool"],
+     "signals": ["partner", "vendor host", "cdn origin", "out of scope"]},
+
+    {"id": "account_creation", "label": "Crear cuentas nuevas / registrarse (usar solo credenciales dadas)", "default_forbidden": true,
+     "enforce": ["prompt"],
+     "signals": ["signup", "register", "create account"]},
+
+    {"id": "lateral_movement", "label": "Movimiento lateral / pivoting hacia otras redes", "default_forbidden": false,
+     "enforce": ["prompt"],
+     "signals": ["pivot", "lateral", "pass the hash", "smb spread"]}
+  ]
+}

@@ -1,0 +1,13 @@
+# datos de runtime (vienen de volúmenes) y basura
+data/
+logs/
+memory/index/
+tools_forge/registry/
+observability/kb/
+**/__pycache__/
+*.pyc
+*.bak
+config.json.bak
+.git/
+node_modules/
+scripts/_*

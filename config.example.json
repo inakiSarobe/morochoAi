@@ -1,0 +1,107 @@
+{
+  "app": "morochoAi",
+  "host": "127.0.0.1",
+  "port": 8710,
+  "public_url": "http://localhost:8711",
+  "allowed_hosts": ["localhost"],
+  "_hosts_help": "Solo se aceptan pedidos con Host local (localhost/127.0.0.1/[::1]). Agregá acá otro nombre SOLO si es un alias local tuyo (p.ej. de /etc/hosts). No expongas morochoAi a la red.",
+
+  "engine": {
+    "claude_bin": "claude",
+    "claude_model": "claude-opus-4-6",
+    "claude_model_heavy": "claude-opus-4-6",
+    "report_model": "claude-sonnet-4-5",
+    "report_max_budget_usd": 0.5,
+    "_report_help": "Modelo con el que CLAUDE escribe los reportes de código (codeanalysis/ai_gateway). El input ya viene saneado por el firewall (ni Claude ni Ollama ven datos reales). Es una tarea de redacción (no de ataque) → sonnet-4-5 alcanza y es barato; subilo si querés. report_max_budget_usd = tope de gasto por reporte.",
+    "permission_mode": "bypassPermissions",
+    "_model_help": "El guardarrail 'cyber-use-case' corta ataques y esta en los modelos nuevos (Sonnet5/Opus5/Opus4.8). Los Opus 4.x mas viejos suelen no tenerlo. Si uno corta, proba otro mas viejo desde el selector. Excepcion aprobada tarda en propagar: https://claude.com/form/cyber-use-case",
+    "models": ["claude-opus-4-6", "claude-sonnet-4-5", "claude-opus-4-7", "claude-opus-4-5", "claude-opus-4-1", "claude-opus-4-8", "claude-sonnet-5", "claude-opus-5"]
+  },
+
+  "local_ai": {
+    "enabled": true,
+    "ollama_url": "http://__GATEWAY__:11434",
+    "model": "qwen3:8b",
+    "router_model": "qwen3:8b",
+    "num_ctx": 8192,
+    "timeout_s": 120,
+    "_help": "La IA local SOLO hace tareas cerradas con guard de validacion. __GATEWAY__ se reemplaza por RTAI_GATEWAY (host: 127.0.0.1; contenedor: host.docker.internal). Se puede pisar con la env OLLAMA_URL."
+  },
+
+  "mcp_servers": {
+    "_help": "MCP EXTERNOS que Claude usa ademas del interno 'redteamai'. Pone enabled=true para activarlos. __GATEWAY__ = host (127.0.0.1) o host.docker.internal (contenedor). El de RedTeamAI (findings/forge/memoria) se agrega SIEMPRE, no va aca.",
+    "burp": {
+      "enabled": true,
+      "type": "sse",
+      "url": "http://__GATEWAY__:9877",
+      "note": "Burp MCP via puente scripts/burp_bridge.py (127.0.0.1:9877 -> Burp [::ffff:127.0.0.1]:9876, solo loopback: no se expone a la red). El puente lo arranca docker-up.sh. Si Burp esta cerrado, Claude no tendra sus tools (no rompe el ataque)."
+    },
+    "playwright": {
+      "enabled": true,
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless", "--caps", "vision", "--browser", "chromium",
+               "--executable-path", "/root/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome"],
+      "note": "Navegador Chromium para flujos con JS/login (stdio). '--browser chromium' + '--executable-path' apuntan al Chromium HORNEADO en la imagen (build 1234). Sin esto, @playwright/mcp@latest busca el canal 'chrome' del sistema (/opt/google/chrome/chrome) o descarga chromium-1243 (build que espera 'latest') y falla porque la imagen tiene 1234. Verificado: navega OK. Si algún día se rehornea con otra versión de Playwright, actualizar el build number del path (ls /root/.cache/ms-playwright/)."
+    }
+  },
+
+  "limits": {
+    "job_timeout_s": 5400,
+    "max_partial_chars": 2000,
+    "max_budget_usd": 5.0,
+    "_budget_help": "Tope de gasto (estimado API) por ATAQUE. Si un turno se dispara, claude corta al llegar. Bajalo para forzar economía (ej: 1.0); subilo si necesitás ataques largos."
+  },
+
+  "evaluation": {
+    "_help": "AI Quality Center (eval/). El LLM Judge (Capa 3) usa Ollama local, NO Claude (safeguard). Cascada: las reglas determinísticas filtran → el judge solo mira las trazas sospechosas o una muestra.",
+    "llm_judge_enabled": true,
+    "llm_judge_model": "qwen3:8b",
+    "llm_judge_timeout_s": 280,
+    "judge_prioritize_flagged": true,
+    "judge_sample_rate": 0.15,
+    "judge_max_per_run": 20,
+    "judge_min_score_problem": 0.6,
+    "digest_max_chars": 6000,
+    "loop_threshold": 3,
+    "tool_error_rate_threshold": 0.35
+  },
+
+  "alerts": {
+    "_help": "Fase 9 (AI Quality). Reglas de alerta + anomalías. Se evalúan al terminar cada ataque y con POST /api/quality/alerts/check. Dedup mientras la alerta sigue 'active'. Bajá los umbrales para ser más sensible.",
+    "enabled": true,
+    "window_days": 7,
+    "problem_rate_max": 0.5,
+    "tool_error_rate_max": 0.5,
+    "min_tool_calls": 10,
+    "judge_failure_rate_max": 0.25,
+    "latency_p95_trace_max_s": 1500,
+    "anomaly_z": 2.5,
+    "anomaly_min_history": 5
+  },
+
+  "notifications": {
+    "_help": "Notificaciones OPT-IN a tu canal de ops. Poné enabled=true y tu webhook (Slack o Discord). El texto se SANEA por el Data Firewall antes de salir (sin secretos/PII). Avisa al terminar cada turno con estado + conteo de hallazgos. NO expongas datos de clientes en canales compartidos.",
+    "enabled": false,
+    "on_job": true,
+    "slack_webhook": "",
+    "discord_webhook": "",
+    "webhook": ""
+  },
+
+  "pool": {
+    "_help": "Worker Pool (pool/) DESACTIVADO: no se inyectan credenciales/API key al motor. La auth de Claude va por el login oficial (claude_account/, CLAUDE_CONFIG_DIR por usuario). Poné enabled=true solo si en el futuro querés la integración del pool.",
+    "enabled": false,
+    "require_account_for_attack": false,
+    "usage_warning_threshold": 0.80,
+    "usage_handoff_threshold": 0.90,
+    "usage_critical_threshold": 0.95,
+    "max_concurrent_sessions_per_account": 1,
+    "session_reservation_ttl_s": 900,
+    "selector_avoid_recent": true,
+    "handoff_retry_limit": 3,
+    "handoff_timeout_s": 120,
+    "max_handoffs_per_task": 8,
+    "snapshot_max_summary_chars": 4000,
+    "allowed_handoff_reasons": ["SESSION_FAILED", "TIMEOUT", "RESTART", "MANUAL", "ACCOUNT_ERROR"]
+  }
+}

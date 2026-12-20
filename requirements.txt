@@ -1,0 +1,8 @@
+# RedTeamAI — dependencias (la mayoria ya estan en tu WSL)
+fastapi
+uvicorn[standard]
+pydantic>=2
+mcp>=1.6,<2
+fastembed
+numpy
+# (claude CLI y ollama se instalan aparte; ya los tenes)

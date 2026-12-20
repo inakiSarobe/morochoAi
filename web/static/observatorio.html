@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Observatorio</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 12px;font-family:var(--mono);font-size:12px}
+  select{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:12px}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:24px;font-weight:700;margin-top:4px}
+  .card .v.grn{color:var(--grn)} .card .v.amb{color:var(--amb)} .card .v.cy{color:var(--cy)} .card .v.vio{color:var(--vio)} .card .v.red{color:var(--red)}
+  .card .s{font-size:11px;color:var(--dim);margin-top:3px}
+  .verdict{background:#0e1a14;border:1px solid #1c6b3f;border-radius:10px;padding:12px 14px;margin-bottom:8px}
+  .verdict li{margin:5px 0;line-height:1.45}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+  .bars{display:flex;flex-direction:column;gap:6px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:11px}
+  .bar .bl{flex:0 0 150px;color:var(--txt);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .track{flex:1;background:var(--panel2);border-radius:4px;height:18px;overflow:hidden;border:1px solid var(--line);position:relative}
+  .bar .fill{height:100%;border-radius:4px 0 0 4px;min-width:2px}
+  .bar .bv{flex:0 0 120px;color:var(--dim)}
+  .muted{color:var(--dim);text-align:center;padding:24px 0}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--amb);word-break:break-all}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--dim)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}.bar .bl{flex:0 0 96px}.bar .bv{flex:0 0 84px}}
+  @media(max-width:600px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .wrap{padding:12px 10px} .gen{margin-left:0;width:100%}
+    input,select,button,.btn{font-size:16px} .btn{padding:8px 12px}
+    .cards{gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .card .v{font-size:21px}
+    h2{margin:18px 0 8px} .bar .bl{flex:0 0 78px} .bar .bv{flex:0 0 76px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · Observatorio</h1>
+  <a href="/">← panel</a> <a href="/stats">stats</a> <a href="/lab">lab</a>
+  <select id="eng" onchange="load()"><option value="">— todos —</option></select>
+  <button class="btn" onclick="load()">↻ analizar</button>
+  <a class="btn" href="/api/export/allchats" download="allchats.db" title="Descargar toda la data (chats + io_events) en SQLite">⬇ allchats.db</a>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap" id="wrap"><div class="muted">Cargando…</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+function num(n){n=+n||0;if(n>=1e6)return (n/1e6).toFixed(2)+'M';if(n>=1e3)return (n/1e3).toFixed(1)+'k';return ''+n;}
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function card(k,v,color,s){return `<div class="card"><div class="k">${esc(k)}</div><div class="v ${color||''}">${v}</div>${s?`<div class="s">${esc(s)}</div>`:''}</div>`;}
+const COL={tool:'#35c9e6',claude:'#b78cff',ollama:'#3ddc84'};
+
+function bars(rows,valFn,labFn,fmtFn,colFn){
+  if(!rows||!rows.length) return '<div class="muted">Sin datos.</div>';
+  const max=Math.max(...rows.map(valFn),1e-9);
+  return '<div class="bars">'+rows.map(r=>{
+    const v=valFn(r),pct=Math.max(2,Math.round(v/max*100)),col=colFn?colFn(r):'var(--cy)';
+    return `<div class="bar"><span class="bl" title="${esc(labFn(r))}">${esc(labFn(r))}</span>
+      <span class="track"><span class="fill" style="width:${pct}%;background:${col}"></span></span>
+      <span class="bv">${fmtFn(r)}</span></div>`;
+  }).join('')+'</div>';
+}
+
+async function loadEngs(){
+  try{ const d=await (await fetch('/api/engagements')).json();
+    const sel=$('#eng'); (d.engagements||[]).forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=e;sel.appendChild(o);});
+  }catch(e){}
+}
+
+async function load(){
+  const eng=$('#eng').value;
+  $('#wrap').innerHTML='<div class="muted">Analizando…</div>';
+  let d;
+  try{ d=await (await fetch('/api/lab/analysis?engagement='+encodeURIComponent(eng))).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar /api/lab/analysis</div>'; return; }
+  const t=d.totals||{}, o=d.ollama||{};
+  $('#gen').textContent=(t.rows||0)+' eventos · '+(t.ingested||0)+' jobs ingeridos';
+
+  let h='';
+  // veredicto
+  if((d.verdict||[]).length){
+    h+='<div class="verdict"><b>Veredicto</b><ul>'+d.verdict.map(v=>`<li>${esc(v)}</li>`).join('')+'</ul></div>';
+  }
+
+  // totales
+  h+='<h2>Totales ('+esc(d.scope)+')</h2><div class="cards">';
+  h+=card('Tokens aprox (contexto)',num(t.approx_tokens),'amb','todo lo que entra/sale del contexto');
+  h+=card('Eventos I/O',num(t.rows),'cy');
+  h+=card('Jobs',num(t.jobs),'');
+  h+=card('Ollama · tokens',num((o.tokens_in||0)+(o.tokens_out||0)),'grn',(o.calls||0)+' llamadas (offload)');
+  h+='</div>';
+
+  // dónde se van los tokens (por fuente×dir)
+  h+='<h2>¿Dónde se van los tokens? (fuente × dirección)</h2><div class="panel">';
+  h+=bars(d.by_source, r=>r.approx_tokens, r=>r.source+' '+r.direction, r=>num(r.approx_tokens)+' · '+r.pct+'%', r=>COL[r.source]||'var(--cy)');
+  h+='</div>';
+
+  // sumideros: salidas de herramientas (bash/lectura/grep…)
+  h+='<h2>Sumideros — salidas de herramientas que llenan el contexto</h2><div class="panel">';
+  h+=bars(d.sinks, r=>r.approx_tokens, r=>r.channel, r=>num(r.approx_tokens)+' tok · '+r.pct+'% · '+num(r.chars)+'c', ()=>COL.tool);
+  h+='</div>';
+
+  // peor salida individual
+  h+='<h2>Peores salidas individuales (un solo golpe)</h2><div class="panel">';
+  if((d.biggest_outputs||[]).length){
+    h+='<table><tr><th>Tool</th><th>Detalle</th><th class="num">Chars</th><th class="num">~tok</th><th>Job</th></tr>'+
+      d.biggest_outputs.map(b=>`<tr><td><span class="tag">${esc(b.channel)}</span></td><td><code>${esc((b.detail||'').slice(0,80))}</code></td><td class="num">${num(b.n_chars)}</td><td class="num">${num(b.approx_tokens)}</td><td class="tag">${esc((b.job_id||'').slice(0,8))}</td></tr>`).join('')+'</table>';
+  } else h+='<div class="muted">Sin datos.</div>';
+  h+='</div>';
+
+  // bucles + errores
+  h+='<h2>Bucles y errores</h2><div class="grid2">';
+  h+='<div class="panel"><b>Posibles bucles / redundancia</b>';
+  if((d.loops||[]).length){
+    h+='<table><tr><th>Tool</th><th>Comando/archivo</th><th class="num">×</th></tr>'+
+      d.loops.map(l=>`<tr><td><span class="tag">${esc(l.channel)}</span></td><td><code>${esc((l.detail||'').slice(0,70))}</code></td><td class="num">${l.count}</td></tr>`).join('')+'</table>';
+  } else h+='<div class="muted">Nada repetido ≥3×.</div>';
+  h+='</div>';
+  h+='<div class="panel"><b>Errores</b>';
+  if((d.errors||[]).length){
+    h+='<table><tr><th>Fuente</th><th>Canal</th><th class="num">n</th></tr>'+
+      d.errors.map(e=>`<tr><td>${esc(e.source)}</td><td><span class="tag">${esc(e.channel)}</span></td><td class="num">${e.count}</td></tr>`).join('')+'</table>';
+  } else h+='<div class="muted">Sin errores registrados.</div>';
+  h+='</div></div>';
+
+  // bucles ACTIVOS: salidas idénticas repetidas (el bucle "real": ej. mismo bloqueo RoE 13×)
+  h+='<h2>Bucles activos — salidas idénticas repetidas 🔁</h2><div class="panel">';
+  if((d.redundancy||[]).length){
+    h+='<table><tr><th class="num">Veces</th><th>Tool</th><th># jobs</th><th>Salida repetida (idéntica)</th></tr>'+
+      d.redundancy.map(r=>`<tr><td class="num" style="color:var(--red);font-weight:700">${r.n}×</td><td><span class="tag">${esc(r.channel)}</span></td><td class="num">${r.jobs}</td><td><code>${esc((r.head||'').trim().slice(0,140))}</code></td></tr>`).join('')+'</table>'+
+      '<div class="s" style="color:var(--dim);margin-top:8px">Cada fila = una salida que se repitió idéntica ≥3 veces (reintentos, bloqueos, requests que devuelven lo mismo). Es trabajo redundante que quema turnos.</div>';
+  } else h+='<div class="muted">Sin salidas repetidas ≥3×. 👍</div>';
+  h+='</div>';
+
+  // ollama por tarea
+  h+='<h2>Ollama (offload) por tarea</h2><div class="panel">';
+  if((o.by_tag||[]).length){
+    h+='<table><tr><th>Tarea</th><th class="num">Llamadas</th><th class="num">~tok in</th><th class="num">~tok out</th><th class="num">ms prom</th><th class="num">err</th></tr>'+
+      o.by_tag.map(x=>`<tr><td>${esc(x.tag)}</td><td class="num">${x.calls}</td><td class="num">${num(x.tok_in)}</td><td class="num">${num(x.tok_out)}</td><td class="num">${x.avg_ms}</td><td class="num">${x.err||0}</td></tr>`).join('')+'</table>';
+    h+=`<div class="s" style="color:var(--dim);margin-top:8px">Latencia máx: ${o.max_ms||0} ms · errores totales: ${o.errors||0}</div>`;
+  } else h+='<div class="muted">Ollama no registró llamadas todavía.</div>';
+  h+='</div>';
+
+  // demoras
+  h+='<h2>Demoras — jobs más largos</h2><div class="panel">';
+  if((d.delays&&d.delays.slow_jobs||[]).length){
+    h+='<table><tr><th>Orden</th><th class="num">Seg</th><th class="num">Turnos</th><th class="num">Tools</th><th>Job</th></tr>'+
+      d.delays.slow_jobs.map(j=>`<tr><td><code>${esc((j.prompt||'').slice(0,60))}</code></td><td class="num">${j.duration_s}</td><td class="num">${j.num_turns||''}</td><td class="num">${j.num_tools||''}</td><td class="tag">${esc((j.job_id||'').slice(0,8))}</td></tr>`).join('')+'</table>';
+  } else h+='<div class="muted">Sin datos de duración.</div>';
+  h+='</div>';
+
+  $('#wrap').innerHTML=h;
+}
+loadEngs().then(load);
+</script>
+</body>
+</html>

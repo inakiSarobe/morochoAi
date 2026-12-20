@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Cuenta</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:7px 13px;font-family:var(--mono);font-size:12px}
+  .btn.p{background:#12351f;border-color:#1c6b3f;color:#8ef0b6;font-weight:700} .btn:hover{filter:brightness(1.1)}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+  label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 4px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:9px 11px;font-family:var(--mono);font-size:13px}
+  input:focus,select:focus{outline:none;border-color:var(--cy)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--txt);font-size:12px} .chk input{width:auto}
+  .hint{color:var(--dim);font-size:11px;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 7px;font-size:10px;color:var(--dim)}
+  .badge{font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid var(--line)}
+  .b-admin{background:#2a1a2e;color:var(--vio)} .b-ok{background:#102a1a;color:#8ae0b0} .b-off{background:#2a1414;color:#ff9c9c} .b-medium{background:#2a2410;color:#ffd98a}
+  .ok{color:var(--grn)} .warn{color:var(--amb)} .bad{color:var(--red)}
+  .muted{color:var(--dim);text-align:center;padding:24px 0}
+  .result{background:#0e1a14;border:1px solid #1c6b3f;border-radius:8px;padding:12px 14px;margin-top:12px;display:none}
+  .result.show{display:block} .result.err{background:#2a1414;border-color:#6b1c1c}
+  .cred{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:13px;word-break:break-all}
+  .cred code{color:var(--amb);flex:1} .warn{color:var(--amb);font-size:11px;margin-top:6px}
+  @media(max-width:600px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .wrap{padding:12px 10px} .gen{margin-left:0;width:100%}
+    input,select,button,.btn{font-size:16px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · Cuenta</h1>
+  <a href="/">← panel</a> <a href="/stats">stats</a> <a href="/quality">quality</a>
+  <button class="btn" onclick="load()">↻ actualizar</button>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap" id="wrap">
+  <h2>Claude Code · tus cuentas <span style="color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px">login oficial (suscripción) · podés tener varias · config dir aislado</span></h2>
+  <div class="expl" style="background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.5">
+    Conectá tu cuenta de Claude Code (login oficial, suscripción). Podés tener <b>varias cuentas</b> — pensadas
+    para correr <b>tareas distintas en paralelo</b> (recon en una, auditoría en otra). Cada cuenta vive en su propio
+    <code>CLAUDE_CONFIG_DIR</code> en <code>data/claude-accounts/u&lt;id&gt;/a&lt;n&gt;</code>.
+    La <b>★ primaria</b> es la que usa el motor por defecto. Sin API key ni pegar tokens: se abre el login de Claude,
+    te damos el enlace y pegás el código.
+  </div>
+  <div class="panel">
+    <div id="cc_accounts"><div class="muted">Cargando…</div></div>
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div><label>Etiqueta de la nueva cuenta</label><input id="cc_new_label" placeholder="ej: recon / auditor" autocomplete="off"></div>
+      <button class="btn p" onclick="addAccount()">➕ Agregar cuenta</button>
+    </div>
+    <div id="claudecard" style="margin-top:12px"></div>
+  </div>
+
+  <h2>Uso de cuentas · Claude <span style="color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px">% real de <code>/usage</code> · sesión (5h) + semana</span>
+    <button class="btn" onclick="loadUsage(true)" style="float:right;font-size:11px">↻ actualizar % (abre la TUI)</button></h2>
+  <div class="expl" style="background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.5">
+    El % es el <b>número real de Claude</b> (el mismo de <code>/usage</code>): <b>sesión</b> = ventana de 5&nbsp;horas,
+    <b>semana</b> = límite semanal. Se lee abriendo la TUI headless de esa cuenta (~10-15&nbsp;s la primera vez) y se
+    cachea 5&nbsp;min. <b>n/d</b> = no se pudo leer; <b>sin conectar</b> = esa cuenta todavía no inició sesión en Claude.
+  </div>
+  <div class="panel"><div id="usagebox"><div class="muted">Cargando…</div></div></div>
+
+  <h2>Firewall de datos · Política <span style="color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px">qué se redacta / tokeniza / sintetiza</span></h2>
+  <div class="expl" style="background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.5">
+    El firewall sanea los datos del objetivo <b>antes</b> de que la IA los vea. Configurá la acción por
+    <b>categoría</b> (una sola política para todo).
+    Acciones: <b>redact</b> (oculta el valor), <b>tokenize</b> (PERSON_001, consistente y reversible en el
+    reporte), <b>synthetic</b> (valor falso que conserva la estructura), <b>allow</b> (no lo toca).
+    Los <b>secretos</b> (🔒) se redactan siempre.
+  </div>
+  <div class="panel">
+    <div id="pol_default"><div class="muted">Cargando…</div></div>
+    <div style="margin-top:10px"><label>Máx. registros sin aprobación</label> <input id="pol_maxrec" type="number" min="0" style="width:130px"></div>
+    <div style="margin-top:14px"><button class="btn p" onclick="savePolicy()">Guardar política</button><span id="pol_msg" class="gen" style="margin-left:10px"></span></div>
+  </div>
+
+  <h2>Aprobaciones de datos <span style="color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px">REQUIRE_APPROVAL: datos retenidos hasta que apruebes</span>
+    <button class="btn" onclick="loadApprovals()" style="float:right;font-size:11px">↻</button></h2>
+  <div class="expl" style="background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.5">
+    Cuando una operación devolvería datos que la política marca como <b>REQUIRE_APPROVAL</b> (p.ej. salud/
+    financiero, o demasiados registros), el firewall <b>retiene</b> los datos y crea una solicitud. Al
+    <b>aprobar</b>, la próxima corrida de esa misma data la deja pasar (saneada). Nunca se muestran los valores.
+  </div>
+  <div class="panel"><div id="approvals"><div class="muted">Cargando…</div></div></div>
+</div>
+
+<script>
+const $=s=>document.getElementById(s);
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// Un solo usuario: el id sale de /api/me (es el uid 1 de la instalación); 1 si no se pudo leer.
+let UID=1;
+
+async function load(){
+  try{ const me=await (await fetch('/api/me')).json(); UID=+((me.user||{}).id)||1;
+    $('gen').textContent=((me.user||{}).user||'')+' · u'+UID; }catch(e){ UID=1; }
+  await loadAccounts();
+  loadUsage(false);
+}
+
+/* ---------------- Claude Code (login oficial, varias cuentas) ---------------- */
+function ccUser(){ return UID; }
+let CUR_ACCT=0;   // cuenta que se está gestionando en el #claudecard
+let ACCOUNTS=[];  // cuentas del usuario (para la tabla de uso)
+
+async function loadAccounts(){
+  const uid=ccUser();
+  CUR_ACCT=0; $('claudecard').innerHTML='';
+  let d;
+  try{ d=await (await fetch('/api/admin/claude/accounts?user_id='+uid)).json(); }
+  catch(e){ $('cc_accounts').innerHTML='<div class="muted">No pude cargar las cuentas</div>'; return; }
+  const accs=d.accounts||[];
+  ACCOUNTS=accs;
+  if(!accs.length){ $('cc_accounts').innerHTML='<div class="muted">Todavía no tenés cuentas de Claude. Agregá una abajo ⬇</div>'; return; }
+  let h='<table><tr><th>Cuenta</th><th>Estado</th><th>Email</th><th></th></tr>';
+  h+=accs.map(a=>{
+    const lab=a.label||('cuenta '+a.account_id);
+    return `<tr>
+      <td>${a.primary?'<span class="badge b-ok" title="cuenta primaria: la que usa el motor por defecto">★ primaria</span> ':''}${esc(lab)} <span class="tag">a${esc(a.account_id)}</span></td>
+      <td>${a.authenticated?'<span class="badge b-ok">conectada</span>':'<span class="badge b-off">sin conectar</span>'}</td>
+      <td>${a.email?esc(a.email):'<span class="muted">—</span>'}</td>
+      <td style="white-space:nowrap;text-align:right">
+        <button class="btn" onclick="manageAccount(${a.account_id})">Gestionar</button>
+        ${a.primary?'':`<button class="btn" onclick="makePrimary(${a.account_id})">Hacer primaria</button>`}
+        <button class="btn" onclick='delAccount(${a.account_id},${JSON.stringify(lab)})'>Eliminar</button>
+      </td></tr>`;
+  }).join('');
+  h+='</table>';
+  $('cc_accounts').innerHTML=h;
+}
+window.addAccount=async function(){
+  const uid=ccUser();
+  const label=($('cc_new_label')||{}).value||'';
+  let d;
+  try{ d=await (await fetch('/api/admin/claude/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,label})})).json(); }
+  catch(e){ alert('error de red'); return; }
+  if(!d.account_id){ alert(d.error||'no se pudo crear'); return; }
+  $('cc_new_label').value='';
+  await loadAccounts();
+  manageAccount(d.account_id, true);   // abrí su login directo
+};
+window.makePrimary=async function(aid){
+  const uid=ccUser();
+  await fetch('/api/admin/claude/accounts/primary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid})});
+  loadAccounts();
+};
+window.delAccount=async function(aid,label){
+  const uid=ccUser();
+  if(!confirm('¿Eliminar la cuenta "'+label+'"?\nSe cierra su sesión de Claude y se borra su configuración. No se puede deshacer.')) return;
+  await fetch('/api/admin/claude/accounts/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid})});
+  if(CUR_ACCT===aid){ CUR_ACCT=0; $('claudecard').innerHTML=''; }
+  loadAccounts();
+};
+window.manageAccount=async function(aid, autoConnect){
+  CUR_ACCT=aid;
+  const uid=ccUser();
+  $('claudecard').innerHTML='<div class="muted">Consultando estado de la cuenta a'+aid+'…</div>';
+  let st;
+  try{ st=await (await fetch('/api/admin/claude/status?user_id='+uid+'&account_id='+aid)).json(); }
+  catch(e){ $('claudecard').innerHTML='<div class="muted">No pude consultar el estado</div>'; return; }
+  renderClaude(st);
+  if(autoConnect && st.state!=='AUTHENTICATED'){ connectClaude(); }
+};
+function renderClaude(st){
+  const s=st.state||'UNKNOWN';
+  const head=`<div class="hint" style="margin-bottom:8px">Gestionando la cuenta <span class="tag">a${esc(CUR_ACCT)}</span>${st.label?(' · '+esc(st.label)):''}</div>`;
+  let h='';
+  if(s==='AUTHENTICATED'){
+    h=`<div style="font-size:14px"><span class="badge b-ok">AUTENTICADO</span> ✓ Claude Code conectado</div>
+      <div class="hint" style="margin-top:8px">Cuenta: <b>${esc(st.email||'—')}</b> · plan <b>${esc(st.subscriptionType||'—')}</b>${st.orgName?(' · '+esc(st.orgName)):''}<br>Método: ${esc(st.authMethod||'—')} · dir: <code>${esc(st.config_dir||'')}</code></div>
+      <div style="margin-top:12px"><button class="btn" onclick="manageAccount(CUR_ACCT)">↻ Verificar conexión</button> <button class="btn" onclick="logoutClaude()">Desconectar</button></div>`;
+  } else if(s==='WAITING_FOR_BROWSER'){
+    h=`<div style="font-size:14px"><span class="badge b-medium">ESPERANDO AUTENTICACIÓN</span></div>
+      <div class="hint" style="margin-top:8px">1) Abrí este enlace, iniciá sesión con tu cuenta de Claude y autorizá. 2) Copiá el código que te muestra Claude y pegalo abajo.</div>
+      <div class="cred" style="margin-top:8px"><code id="cc_url">${esc(st.login_url||'')}</code><button class="btn" onclick="window.open(document.getElementById('cc_url').textContent,'_blank')">Abrir enlace</button></div>
+      <div class="grid" style="margin-top:10px"><div><label>Código de autorización</label><input id="cc_code" placeholder="pegá el código de claude.ai" autocomplete="off"></div></div>
+      <div style="margin-top:10px"><button class="btn p" onclick="submitClaudeCode()">Completar login</button> <button class="btn" onclick="cancelClaude()">Cancelar</button><span id="cc_msg" class="gen" style="margin-left:10px"></span></div>`;
+  } else {
+    const err=st.error?`<div class="hint" style="color:var(--red)">${esc(st.error)}</div>`:'';
+    h=`<div style="font-size:14px">Estado: <span class="badge b-off">${esc(s==='AUTHENTICATION_FAILED'?'FALLÓ':'NO AUTENTICADO')}</span></div>${err}
+      <div class="hint" style="margin-top:8px">Conectá esta cuenta de Claude Code (suscripción Pro/Max/Team). Se abre el login oficial de Claude; te damos el enlace y pegás el código.</div>
+      <div style="margin-top:12px"><button class="btn p" onclick="connectClaude()">Conectar cuenta</button><span id="cc_msg" class="gen" style="margin-left:10px"></span></div>`;
+  }
+  $('claudecard').innerHTML=head+h;
+}
+window.connectClaude=async function(){
+  const uid=ccUser(), aid=CUR_ACCT; if(!uid||!aid){ return; }
+  const m=document.getElementById('cc_msg'); if(m) m.textContent='iniciando login…';
+  let st;
+  try{ st=await (await fetch('/api/admin/claude/login/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid})})).json(); }
+  catch(e){ if(m) m.textContent='error'; return; }
+  renderClaude(st.login_url?{state:'WAITING_FOR_BROWSER',login_url:st.login_url,label:st.label}:{state:'AUTHENTICATION_FAILED',error:st.error});
+};
+window.submitClaudeCode=async function(){
+  const uid=ccUser(), aid=CUR_ACCT; const code=(document.getElementById('cc_code')||{}).value||'';
+  const m=document.getElementById('cc_msg'); if(m) m.textContent='verificando…';
+  if(!code.trim()){ if(m) m.textContent='pegá el código'; return; }
+  let st;
+  try{ st=await (await fetch('/api/admin/claude/login/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid,code})})).json(); }
+  catch(e){ if(m) m.textContent='error'; return; }
+  renderClaude(st); loadAccounts();
+};
+window.cancelClaude=async function(){ const uid=ccUser(), aid=CUR_ACCT; const st=await (await fetch('/api/admin/claude/login/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid})})).json(); renderClaude(st); };
+window.logoutClaude=async function(){ if(!confirm('¿Desconectar esta cuenta de Claude Code?'))return; const uid=ccUser(), aid=CUR_ACCT; const st=await (await fetch('/api/admin/claude/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,account_id:aid})})).json(); renderClaude(st); loadAccounts(); };
+
+/* ---------------- Uso real de Claude por cuenta (panel /usage) ---------------- */
+function usageBar(pct){
+  const p=Math.max(0,Math.min(100,+pct||0));
+  const col = p>=90?'var(--red)' : p>=70?'#d98a00' : 'var(--cy)';
+  return `<div style="display:flex;align-items:center;gap:7px">
+    <div style="flex:0 0 70px;height:9px;background:var(--line);border-radius:5px;overflow:hidden">
+      <div style="width:${p}%;height:100%;background:${col}"></div></div>
+    <span style="font-variant-numeric:tabular-nums">${p}%</span></div>`;
+}
+let USAGE_BUSY=false;
+async function loadUsage(force){
+  if(USAGE_BUSY) return; USAGE_BUSY=true;
+  $('usagebox').innerHTML='<div class="muted">Cargando cuentas…</div>';
+  try{
+    // 1) las cuentas del usuario (rápido, sin scrape)
+    const rows=(ACCOUNTS||[]).map(a=>({uid:UID, aid:a.account_id,
+        label:a.label||('cuenta '+a.account_id), authed:a.authenticated, primary:a.primary}));
+    if(!rows.length){ $('usagebox').innerHTML='<div class="muted">Todavía no tenés cuentas de Claude.</div>'; return; }
+    let h='<table><tr><th>Cuenta</th><th>Sesión (5h)</th><th>Semana</th><th>Reset</th></tr>';
+    h+=rows.map(r=>`<tr>
+      <td>${r.primary?'★ ':''}${esc(r.label)} <span class="tag">a${esc(r.aid)}</span></td>
+      <td id="us_${r.uid}_${r.aid}" class="muted">…</td>
+      <td id="uw_${r.uid}_${r.aid}" class="muted">…</td>
+      <td id="urr_${r.uid}_${r.aid}" class="muted"></td></tr>`).join('');
+    h+='</table>';
+    $('usagebox').innerHTML=h;
+    // 2) uso por cuenta (secuencial: cada scrape abre una TUI)
+    for(const r of rows){ await fillUsage(r.uid, r.aid, force, r.authed); }
+  } finally { USAGE_BUSY=false; }
+}
+async function fillUsage(uid, aid, force, authed){
+  const set=(sfx,html,cls)=>{ const el=$(sfx+'_'+uid+'_'+aid); if(el){ el.innerHTML=html; if(cls!=null) el.className=cls; } };
+  if(authed===false){ set('us','<span class="badge b-off">sin conectar</span>',''); set('uw','',''); set('urr','',''); return; }
+  set('us','<span class="muted">consultando…</span>','muted');
+  let d;
+  try{ d=await (await fetch('/api/admin/claude/usage?user_id='+uid+'&account_id='+aid+(force?'&refresh=1':''))).json(); }
+  catch(e){ set('us','error','muted'); return; }
+  if(!d.ok){
+    const r = d.reason==='not_authenticated' ? '<span class="badge b-off">sin cuenta</span>'
+            : d.reason==='refreshing' ? '<span class="muted">actualizando…</span>'
+            : '<span class="muted">n/d</span>';
+    set('us', r, ''); set('uw','',''); set('urr','','');
+    return;
+  }
+  set('us', d.session?usageBar(d.session.pct):'<span class="muted">n/d</span>', '');
+  set('uw', d.week?usageBar(d.week.pct):'<span class="muted">n/d</span>', '');
+  const rs=[];
+  if(d.session&&d.session.resets) rs.push('sesión '+esc(d.session.resets));
+  if(d.week&&d.week.resets) rs.push('semana '+esc(d.week.resets));
+  set('urr', (rs.join(' · ')||'') + (d.stale?' <span class="tag">cache</span>':''), 'hint');
+}
+
+/* ---------------- Firewall de datos · Política (una sola) ---------------- */
+let POL=null;
+async function loadPolicy(){
+  try{ POL=await (await fetch('/api/admin/policy')).json(); }
+  catch(e){ $('pol_default').innerHTML='<div class="muted">No pude cargar la política</div>'; return; }
+  renderPolDefault();
+  const mr=(POL.effective_default||{}).max_records_without_approval; $('pol_maxrec').value=(mr==null?'':mr);
+}
+function renderPolDefault(){
+  const ca=(POL.effective_default||{}).category_actions||{};
+  const secret=new Set(POL.catalog.secret_categories||[]);
+  let h='<table><tr><th>Categoría</th><th>Acción</th></tr>';
+  h+=POL.catalog.categories.map(c=>{
+    const v=ca[c]||'redact';
+    if(secret.has(c)) return `<tr><td>${esc(c)} <span class="tag" title="secreto: siempre redact">🔒</span></td><td><span class="tag">redact</span></td></tr>`;
+    return `<tr><td>${esc(c)}</td><td><select data-cat="${esc(c)}" class="pol_def_act">${POL.catalog.actions.map(a=>`<option value="${a}"${a===v?' selected':''}>${a}</option>`).join('')}</select></td></tr>`;
+  }).join('');
+  $('pol_default').innerHTML=h+'</table>';
+}
+window.savePolicy=async function(){
+  const ca={}; document.querySelectorAll('.pol_def_act').forEach(s=>{ ca[s.getAttribute('data-cat')]=s.value; });
+  const def=Object.assign({}, POL.effective_default||{}, {category_actions:ca});
+  const mr=$('pol_maxrec').value; if(mr!=='') def.max_records_without_approval=+mr;
+  const m=$('pol_msg'); m.textContent='guardando…';
+  let d;
+  try{ d=await (await fetch('/api/admin/policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({default:def})})).json(); }
+  catch(e){ m.textContent='error de red'; return; }
+  m.textContent = d.ok ? '✓ guardado' : ('✗ '+(d.error||'error'));
+  if(d.ok) loadPolicy();
+};
+
+/* ---------------- Aprobaciones de datos (REQUIRE_APPROVAL) ---------------- */
+async function loadApprovals(){
+  let d;
+  try{ d=await (await fetch('/api/admin/approvals')).json(); }
+  catch(e){ $('approvals').innerHTML='<div class="muted">No pude cargar</div>'; return; }
+  const a=d.approvals||[];
+  if(!a.length){ $('approvals').innerHTML='<div class="muted">Sin solicitudes.</div>'; return; }
+  let h='<table><tr><th>#</th><th>Engagement</th><th>Categorías</th><th>Reg.</th><th>Motivo</th><th>Estado</th><th></th></tr>';
+  h+=a.map(r=>{
+    let cats=''; try{ cats=(JSON.parse(r.categories||'[]')).join(', '); }catch(e){}
+    const st=r.status==='PENDING'?'<span class="badge b-medium">PENDIENTE</span>':(r.status==='APPROVED'?'<span class="badge b-ok">APROBADA</span>':'<span class="badge b-off">DENEGADA</span>');
+    const act=r.status==='PENDING'?`<button class="btn p" onclick="decideAppr(${r.id},'approve')">Aprobar</button> <button class="btn" onclick="decideAppr(${r.id},'deny')">Denegar</button>`:'';
+    return `<tr><td class="tag">${esc(r.id)}</td><td>${esc(r.engagement)}</td><td>${esc(cats)}</td><td>${esc(r.records)}</td><td class="hint">${esc(r.reason||'')}</td><td>${st}</td><td style="white-space:nowrap;text-align:right">${act}</td></tr>`;
+  }).join('');
+  $('approvals').innerHTML=h+'</table>';
+}
+window.decideAppr=async function(id,decision){
+  await fetch('/api/admin/approvals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,decision})});
+  loadApprovals();
+};
+
+load();
+loadPolicy();
+loadApprovals();
+</script>
+</body>
+</html>

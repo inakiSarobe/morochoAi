@@ -1,0 +1,23 @@
+# config local (se crea desde config.example.json; puede tener tus ajustes): nunca versionar
+config.json
+config.json.bak
+# override local de compose (ajustes personales de entorno/red): nunca versionar
+docker-compose.override.yml
+# token del agente del host (se genera en runtime)
+scripts/.host_agent_token
+# datos de runtime: base, claves del firewall/pool (.fw_key, .pool_key), cuentas de Claude, sesiones.
+# En Docker vienen de los volúmenes morochoai_*. Se versiona solo la carpeta vacía.
+data/*
+!data/.gitkeep
+logs/
+memory/index/
+tools_forge/registry/
+observability/kb/
+# basura de Python
+**/__pycache__/
+*.pyc
+# secretos: nunca versionar
+.env
+.env.*
+*.pem
+*.key

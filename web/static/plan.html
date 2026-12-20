@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · plan</title>
+<style>
+  :root{
+    --bg:#0c1620; --panel:#132234; --panel2:#0f1b28; --line:#20344a; --txt:#d4dce8;
+    --dim:#7e93ab; --grn:#3ddc84; --red:#ff5c5c; --cy:#35c9e6; --amb:#ffb454; --vio:#b78cff;
+    --cream:#ffffe6;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;min-height:100vh}
+  a{color:var(--cy)}
+  header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:linear-gradient(90deg,#0f1b28,#16263a);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:40}
+  header h1{font-size:16px;margin:0;letter-spacing:.5px;color:var(--cream);display:flex;align-items:center;gap:6px}
+  header h1 .a{color:var(--cy)}
+  .hlinks{display:flex;gap:8px;margin-left:auto;align-items:center;flex-wrap:wrap}
+  .hlink{color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px}
+  .hlink:hover{background:var(--panel2)}
+  .wrap{padding:14px;max-width:1500px;margin:0 auto}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+  label{color:var(--dim);font-size:11px}
+  input,select,textarea,button{font-family:var(--mono);font-size:12px}
+  input,select,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 8px}
+  textarea{width:100%;resize:vertical;min-height:62px}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 12px;cursor:pointer}
+  .btn:hover{border-color:var(--cy)}
+  .btn.go{border-color:var(--grn);color:var(--grn)}
+  .btn.red{border-color:var(--red);color:var(--red)}
+  .btn.sm{padding:3px 7px;font-size:11px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .summary{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 11px;font-size:11px;color:var(--dim);white-space:nowrap}
+  .chip b{color:var(--txt)}
+  .chip.pending b{color:var(--amb)} .chip.inprog b{color:var(--cy)} .chip.done b{color:var(--grn)} .chip.failed b{color:var(--red)}
+  .runline{font-size:11px;color:var(--dim)}
+  .runline .act{color:var(--grn)} .runline .stop{color:var(--amb)}
+  .warn{background:rgba(255,180,84,.09);border:1px solid var(--amb);color:var(--amb);border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+  .panel h2{font-size:12px;margin:0 0 10px;color:var(--cy);text-transform:uppercase;letter-spacing:.6px}
+  .muted{color:var(--dim)}
+  .formrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:flex-end}
+  .formrow>div{display:flex;flex-direction:column;gap:3px}
+  .formrow input{min-width:120px}
+  .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media (max-width:640px){ .cols{grid-template-columns:1fr} }
+  .colbox{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:8px;min-height:60px}
+  .colbox h3{font-size:11px;margin:0 0 7px;color:var(--dim);display:flex;justify-content:space-between}
+  .step{border:1px solid var(--line);border-radius:7px;padding:7px 8px;margin-bottom:7px;background:var(--panel)}
+  .step .it{color:var(--txt);word-break:break-word;white-space:pre-wrap}
+  .step .meta{color:var(--dim);font-size:10px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+  .step .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+  .tag{border:1px solid var(--line);border-radius:10px;padding:1px 7px;font-size:10px;color:var(--dim)}
+  .tag.op{color:var(--vio);border-color:var(--vio)} .tag.ag{color:var(--cy);border-color:var(--cy)}
+  .wkr{border:1px solid var(--cy);border-radius:8px;padding:9px 10px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
+  .wkr:hover{background:#10202e}
+  .wkr .top{display:flex;justify-content:space-between;font-size:11px}
+  .wkr .slot{color:var(--cy);font-weight:700}
+  .wkr .el{color:var(--amb)}
+  .wkr .it{color:var(--txt);margin-top:4px;font-size:12px;word-break:break-word}
+  .wkr .acct{color:var(--dim);font-size:10px;margin-top:3px}
+  .find{border:1px solid var(--line);border-radius:7px;padding:8px;margin-bottom:8px;background:var(--panel2)}
+  .find .hd{display:flex;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}
+  .sev{border-radius:10px;padding:1px 8px;font-size:10px;font-weight:700;border:1px solid}
+  .sev.critical,.sev.critico{color:#fff;background:var(--red);border-color:var(--red)}
+  .sev.high,.sev.alto{color:var(--red);border-color:var(--red)}
+  .sev.medium,.sev.medio{color:var(--amb);border-color:var(--amb)}
+  .sev.low,.sev.bajo{color:var(--cy);border-color:var(--cy)}
+  .sev.info{color:var(--dim);border-color:var(--line)}
+  .find .ti{color:var(--txt);font-weight:600;word-break:break-word}
+  .find .as{color:var(--dim);font-size:10px}
+  .badge{border:1px solid var(--grn);color:var(--grn);border-radius:10px;padding:1px 7px;font-size:10px}
+  .flows{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:none}
+  .flows.open{display:block}
+  .flow{border:1px solid var(--line);border-radius:6px;padding:6px;margin-bottom:6px;background:var(--panel)}
+  .flow .fh{font-size:10px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;cursor:pointer}
+  .flow pre{white-space:pre-wrap;word-break:break-word;background:#0a131c;border:1px solid var(--line);border-radius:5px;padding:7px;margin:6px 0 0;font-size:11px;max-height:280px;overflow:auto;color:var(--txt)}
+  .flow pre.rq{display:none} .flow.open pre.rq{display:block}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;z-index:120;padding:18px}
+  .overlay.open{display:flex}
+  .obox{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:860px;width:100%;max-height:88vh;display:flex;flex-direction:column}
+  .obox .oh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .obox .oh b{color:var(--cy)}
+  .oclose{cursor:pointer;color:var(--dim);background:none;border:none;font-size:20px}
+  .console{flex:1;overflow:auto;padding:12px 14px;font-size:12px;line-height:1.5}
+  .console .e-sys{color:var(--dim)} .console .e-txt{color:var(--txt);white-space:pre-wrap;word-break:break-word}
+  .console .e-tool{color:var(--cy)} .console .e-phase{color:var(--vio)} .console .e-find{color:var(--grn)} .console .e-err{color:var(--red)}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-size:12px;z-index:200;display:none}
+  .toast.show{display:block}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+  .dot.on{background:var(--grn)} .dot.off{background:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.2em;width:1.2em;border-radius:4px">morocho<span class="a">.ai</span> · plan</h1>
+  <div class="hlinks">
+    <span class="runline"><span id="connDot" class="dot off"></span><span id="connTxt" class="muted">conectando…</span></span>
+    <a class="hlink" id="consoleLink" href="/">▶ Consola</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label>Engagement</label>
+      <select id="engSelect" onchange="onEngChange()"></select>
+    </div>
+    <a class="hlink" id="reportLink" href="/api/report" target="_blank" rel="noopener" style="align-self:flex-end" title="Informe de campaña (hallazgos + recibos). Para PDF: Imprimir → Guardar como PDF">📄 Informe</a>
+    <div class="summary" id="summary"></div>
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label>Workers (1-5)</label>
+      <input id="maxWorkers" type="number" min="1" max="5" value="3" style="width:64px">
+    </div>
+    <button class="btn go" id="btnRun" onclick="runPlan()">▶ Ejecutar plan</button>
+    <button class="btn" id="btnStop" onclick="stopPlan(false)">⏸ Detener</button>
+    <button class="btn red" id="btnStopCancel" onclick="stopPlan(true)">■ Detener y cancelar en curso</button>
+    <div class="runline" id="runStatus"></div>
+  </div>
+
+  <div class="warn" id="poolWarn" style="display:none">
+    ⚠ El pool de cuentas está apagado: todos los workers usan <b>tu cuenta de Claude</b>. Con varios en paralelo puede aparecer el límite de uso.
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h2>Armar plan</h2>
+        <div class="formrow">
+          <div style="flex:2;min-width:220px"><label>Objetivo del paso (intent)</label><input id="f_intent" placeholder="ej: probar IDOR en /api/v2/orders" oninput="suggestAgents(this.value)"></div>
+          <div style="flex:1"><label>Target / alcance</label><input id="f_target" placeholder="ej: app.acme.com"></div>
+        </div>
+        <div class="formrow">
+          <div><label>Agente sugerido</label><input id="f_agent" list="agentList" placeholder="ej: idor-agent"><datalist id="agentList"></datalist></div>
+          <div><label>Prioridad</label><input id="f_priority" type="number" value="0" style="width:72px"></div>
+          <button class="btn go" onclick="addStep()">+ Agregar paso</button>
+        </div>
+        <div style="border-top:1px dashed var(--line);margin-top:6px;padding-top:10px">
+          <label>Pedirle el plan al agente (modo planificación: no ejecuta nada, solo carga pasos)</label>
+          <textarea id="f_objetivo" placeholder="Objetivo general: ej. Auditar app.acme.com buscando IDOR, auth y lógica de negocio, respetando la RoE."></textarea>
+          <button class="btn" style="margin-top:6px" onclick="askAgentPlan()">🧠 Pedir plan al agente</button>
+          <span class="muted" id="askMsg" style="margin-left:8px"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Cola</h2>
+        <div class="cols" id="queueCols"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Workers activos</h2>
+        <div id="workers"><div class="muted">Ningún worker en ejecución.</div></div>
+      </div>
+      <div class="panel">
+        <h2>Hallazgos</h2>
+        <div id="findings"><div class="muted">Sin hallazgos aún.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeConsole()">
+  <div class="obox">
+    <div class="oh"><b id="oTitle">consola</b><button class="oclose" onclick="closeConsole()">✕</button></div>
+    <div class="console" id="oConsole"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return (''+(s==null?'':s)).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
+function qparam(k){ try{ return new URLSearchParams(location.search).get(k)||''; }catch(e){ return ''; } }
+function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show');},2600); }
+function enc(s){ return encodeURIComponent(s); }
+
+var ENG = qparam('engagement') || 'default';
+var STATE = null;        // ultimo payload de /plan/state
+var FINDINGS = [];       // ultimo payload de findings
+var es = null;           // EventSource del stream
+var cjob = null;         // EventSource de la consola de un job
+var tick = null;         // intervalo para refrescar duraciones en vivo
+
+/* ---------- engagements ---------- */
+async function loadEngagements(){
+  try{
+    var r = await (await fetch('/api/engagements')).json();
+    var list = r.engagements || r || [];
+    var sel = $('engSelect');
+    sel.innerHTML='';
+    var names = [];
+    (list||[]).forEach(function(e){
+      var name = (typeof e === 'string') ? e : (e.name||e.engagement||e.visible||'');
+      if(name) names.push(name);
+    });
+    if(names.indexOf(ENG) < 0) names.unshift(ENG);
+    names.forEach(function(n){
+      var o=document.createElement('option'); o.value=n; o.textContent=n; if(n===ENG)o.selected=true; sel.appendChild(o);
+    });
+  }catch(e){
+    var sel=$('engSelect'); sel.innerHTML=''; var o=document.createElement('option'); o.value=ENG; o.textContent=ENG; sel.appendChild(o);
+  }
+}
+function onEngChange(){
+  ENG = $('engSelect').value || 'default';
+  try{ history.replaceState(null,'','/plan?engagement='+enc(ENG)); }catch(e){}
+  $('consoleLink').href = '/?engagement='+enc(ENG);
+  $('reportLink').href = '/api/report?engagement='+enc(ENG);
+  connectStream();
+}
+
+/* ---------- stream ---------- */
+function setConn(on,txt){ $('connDot').className='dot '+(on?'on':'off'); $('connTxt').textContent=txt; $('connTxt').className=on?'':'muted'; }
+function connectStream(){
+  if(es){ try{es.close();}catch(e){} es=null; }
+  setConn(false,'conectando…');
+  es = new EventSource('/api/plan/stream?engagement='+enc(ENG));
+  es.addEventListener('plan', function(ev){ setConn(true,'en vivo'); try{ STATE=JSON.parse(ev.data); renderPlan(); }catch(e){} });
+  es.addEventListener('findings', function(ev){ try{ FINDINGS=JSON.parse(ev.data); renderFindings(); }catch(e){} });
+  es.addEventListener('error', function(ev){ /* payload de error del server; ignorar en UI */ });
+  es.onerror = function(){ setConn(false,'reconectando…'); };
+  es.onopen = function(){ setConn(true,'en vivo'); };
+}
+
+/* ---------- render: summary + run ---------- */
+function renderPlan(){
+  if(!STATE) return;
+  var sm = STATE.summary||{};
+  var order=[['pending','pending','pendiente'],['in_progress','inprog','en curso'],['done','done','listo'],['failed','failed','fallo']];
+  $('summary').innerHTML = order.map(function(o){
+    return '<span class="chip '+o[1]+'">'+esc(o[2])+' <b>'+(parseInt(sm[o[0]]||0,10))+'</b></span>';
+  }).join('');
+  var run = STATE.run||{};
+  var txt='';
+  if(run.active){ txt='<span class="act">● corriendo</span> · '+(run.max_workers||0)+' workers'; }
+  else { txt='<span class="stop">○ detenido</span>'; if(run.stop_reason) txt+=' · '+esc(run.stop_reason); }
+  $('runStatus').innerHTML = txt;
+  $('btnRun').disabled = !!run.active;
+  $('poolWarn').style.display = STATE.pool_enabled ? 'none' : '';
+  renderQueue();
+  renderWorkers();
+}
+
+/* ---------- render: cola ---------- */
+function fmtDur(s){
+  if(!s || !s.started_ts) return '';
+  var end = (s.status==='in_progress') ? (Date.now()/1000) : (s.ended_ts||s.updated_ts||0);
+  if(!end) return '';
+  var d = Math.max(0, Math.floor(end - s.started_ts));
+  var mm = Math.floor(d/60), ss = d%60;
+  return (mm>0? mm+'m ':'')+ss+'s';
+}
+function stepCard(s){
+  var el=document.createElement('div'); el.className='step';
+  var it=document.createElement('div'); it.className='it'; it.textContent=s.intent||''; el.appendChild(it);
+  var meta=document.createElement('div'); meta.className='meta';
+  var bits=[];
+  if(s.target) bits.push('🎯 '+s.target);
+  if(s.agent) bits.push('🤖 '+s.agent);
+  bits.push('prio '+(s.priority||0));
+  if(s.worker) bits.push('slot '+s.worker);
+  var dur=fmtDur(s); if(dur) bits.push('⏱ '+dur);
+  bits.push((s.created_by==='operator'?'manual':'agente'));
+  meta.textContent = bits.join('  ·  ');
+  el.appendChild(meta);
+  if(s.result){ var rz=document.createElement('div'); rz.className='meta'; rz.textContent='→ '+s.result; el.appendChild(rz); }
+  var acts=document.createElement('div'); acts.className='acts';
+  if(s.status==='failed' || s.status==='done'){
+    acts.appendChild(mkBtn('↻ reencolar','btn sm',function(){ stepAction(s.id,'requeue'); }));
+  }
+  if(s.status==='in_progress'){
+    acts.appendChild(mkBtn('■ cancelar','btn sm red',function(){ stepAction(s.id,'cancel'); }));
+  }
+  if(s.status!=='in_progress'){
+    acts.appendChild(mkBtn('🗑 borrar','btn sm',function(){ stepAction(s.id,'delete'); }));
+  }
+  el.appendChild(acts);
+  return el;
+}
+function mkBtn(txt,cls,fn){ var b=document.createElement('button'); b.className=cls; b.textContent=txt; b.onclick=fn; return b; }
+function renderQueue(){
+  var steps=(STATE&&STATE.steps)||[];
+  var groups={pending:[],in_progress:[],done:[],failed:[]};
+  steps.forEach(function(s){ (groups[s.status]||(groups[s.status]=[])).push(s); });
+  var defs=[['pending','Pendientes'],['in_progress','En curso'],['done','Listos'],['failed','Fallidos']];
+  var host=$('queueCols'); host.innerHTML='';
+  defs.forEach(function(d){
+    var box=document.createElement('div'); box.className='colbox';
+    var h=document.createElement('h3'); h.innerHTML='<span>'+esc(d[1])+'</span><span>'+((groups[d[0]]||[]).length)+'</span>'; box.appendChild(h);
+    var arr=groups[d[0]]||[];
+    if(!arr.length){ var m=document.createElement('div'); m.className='muted'; m.style.fontSize='10px'; m.textContent='—'; box.appendChild(m); }
+    arr.forEach(function(s){ box.appendChild(stepCard(s)); });
+    host.appendChild(box);
+  });
+}
+
+/* ---------- render: workers ---------- */
+function renderWorkers(){
+  var ws=(STATE&&STATE.workers)||[];
+  var host=$('workers');
+  if(!ws.length){ host.innerHTML='<div class="muted">Ningún worker en ejecución.</div>'; return; }
+  host.innerHTML='';
+  ws.forEach(function(w){
+    var el=document.createElement('div'); el.className='wkr'; el.title='Ver la consola en vivo de este job';
+    var top=document.createElement('div'); top.className='top';
+    var slot=document.createElement('span'); slot.className='slot'; slot.textContent=w.slot||'w?';
+    var elp=document.createElement('span'); elp.className='el'; elp.textContent=fmtDur({started_ts:w.started_ts,status:'in_progress'});
+    top.appendChild(slot); top.appendChild(elp); el.appendChild(top);
+    var it=document.createElement('div'); it.className='it'; it.textContent=w.intent||('paso '+w.step_id); el.appendChild(it);
+    var ac=document.createElement('div'); ac.className='acct'; ac.textContent=(w.account||'')+'  ·  job '+(w.job_id||'');
+    el.appendChild(ac);
+    el.onclick=function(){ openConsole(w.job_id, (w.slot||'')+' · '+(w.intent||'')); };
+    host.appendChild(el);
+  });
+}
+
+/* ---------- render: findings + flows ---------- */
+function renderFindings(){
+  var host=$('findings');
+  if(!FINDINGS.length){ host.innerHTML='<div class="muted">Sin hallazgos aún.</div>'; return; }
+  host.innerHTML='';
+  FINDINGS.forEach(function(f){
+    var el=document.createElement('div'); el.className='find';
+    var hd=document.createElement('div'); hd.className='hd';
+    var sev=(f.severity||'info').toLowerCase();
+    var sv=document.createElement('span'); sv.className='sev '+sev; sv.textContent=(f.severity||'info'); hd.appendChild(sv);
+    var ti=document.createElement('span'); ti.className='ti'; ti.textContent=f.title||'(sin título)'; hd.appendChild(ti);
+    if(f.status){ var st=document.createElement('span'); st.className='tag'; st.textContent=f.status; hd.appendChild(st); }
+    if(f.flow_count>0){ var bd=document.createElement('span'); bd.className='badge'; bd.textContent='🧾 '+f.flow_count+' recibo'+(f.flow_count>1?'s':''); hd.appendChild(bd); }
+    el.appendChild(hd);
+    if(f.asset){ var as=document.createElement('div'); as.className='as'; as.textContent=f.asset; el.appendChild(as); }
+    var fl=document.createElement('div'); fl.className='flows'; el.appendChild(fl);
+    hd.onclick=function(){ toggleFlows(fl, f); };
+    host.appendChild(el);
+  });
+}
+async function toggleFlows(container, f){
+  if(container.classList.contains('open')){ container.classList.remove('open'); return; }
+  container.classList.add('open');
+  if(container._loaded){ return; }
+  container.innerHTML='<div class="muted" style="font-size:10px">cargando recibos…</div>';
+  try{
+    var r = await (await fetch('/api/flows?engagement='+enc(ENG)+'&finding_id='+enc(f.id))).json();
+    var flows = r.flows||[];
+    container.innerHTML='';
+    if(!flows.length){ container.innerHTML='<div class="muted" style="font-size:10px">Sin recibos atados a este hallazgo.</div>'; container._loaded=true; return; }
+    flows.forEach(function(fl){
+      var box=document.createElement('div'); box.className='flow';
+      var fh=document.createElement('div'); fh.className='fh';
+      fh.textContent=(fl.method||'')+' '+(fl.url||'')+'  ['+(fl.status||0)+']  · recibo '+fl.id;
+      box.appendChild(fh);
+      var pre=document.createElement('pre'); pre.className='rq'; pre.textContent='(cargando crudo…)';
+      box.appendChild(pre);
+      fh.onclick=function(){ toggleFlowRaw(box, pre, fl.id); };
+      container.appendChild(box);
+    });
+    container._loaded=true;
+  }catch(e){ container.innerHTML='<div class="muted" style="font-size:10px">error cargando recibos</div>'; }
+}
+async function toggleFlowRaw(box, pre, flowId){
+  if(box.classList.contains('open')){ box.classList.remove('open'); return; }
+  box.classList.add('open');
+  if(box._loaded){ return; }
+  try{
+    var r = await (await fetch('/api/flows/'+enc(flowId))).json();
+    if(r.ok && r.flow){
+      var txt='── REQUEST ──\n'+(r.flow.request||'(vacío)')+'\n\n── RESPONSE ──\n'+(r.flow.response||'(vacío)');
+      pre.textContent = txt;      // textContent: datos del target, nunca innerHTML
+    } else { pre.textContent='(no autorizado o inexistente)'; }
+    box._loaded=true;
+  }catch(e){ pre.textContent='(error cargando el recibo)'; }
+}
+
+/* ---------- acciones ---------- */
+async function runPlan(){
+  var mw = Math.max(1, Math.min(5, parseInt($('maxWorkers').value||'3',10)||3));
+  try{
+    var r = await (await fetch('/api/plan/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement:ENG,max_workers:mw})})).json();
+    if(!r.ok){ toast(r.error||'error'); return; }
+    toast('Lanzados '+(r.count||0)+' paso(s)'+((r.run&&r.run.stop_reason)?' · '+r.run.stop_reason:''));
+  }catch(e){ toast('error al ejecutar'); }
+}
+async function stopPlan(cancel){
+  try{
+    var r = await (await fetch('/api/plan/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement:ENG,cancel_running:!!cancel})})).json();
+    if(!r.ok){ toast(r.error||'error'); return; }
+    toast(cancel ? ('Detenido · cancelados '+((r.cancelled||[]).length)) : 'Detenido (no se lanzan más)');
+  }catch(e){ toast('error al detener'); }
+}
+async function addStep(){
+  var intent=($('f_intent').value||'').trim();
+  if(!intent){ toast('Escribí el objetivo del paso'); return; }
+  var body={engagement:ENG,intent:intent,target:($('f_target').value||'').trim(),agent:($('f_agent').value||'').trim(),priority:parseInt($('f_priority').value||'0',10)||0};
+  try{
+    var r = await (await fetch('/api/plan/steps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(!r.ok){ toast(r.error||'error'); return; }
+    $('f_intent').value=''; $('f_target').value=''; $('f_agent').value=''; $('f_priority').value='0';
+    toast('Paso agregado (#'+r.step_id+')');
+  }catch(e){ toast('error al agregar'); }
+}
+async function stepAction(id, action){
+  if(action==='delete' && !confirm('¿Borrar este paso?')) return;
+  try{
+    var r = await (await fetch('/api/plan/steps/'+enc(id)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+    if(!r.ok){ toast(r.error||'error'); return; }
+    toast('ok');
+  }catch(e){ toast('error'); }
+}
+async function askAgentPlan(){
+  var obj=($('f_objetivo').value||'').trim();
+  if(!obj){ toast('Escribí el objetivo general'); return; }
+  var msg='MODO PLANIFICACIÓN: no ejecutes ningún comando ni ataque. Analizá el objetivo y la RoE de este engagement y cargá los pasos del plan con la tool plan_add (intent, agent, target, priority). Cuando termines, respondé con un resumen corto de los pasos que cargaste.\n\nObjetivo: '+obj;
+  $('askMsg').textContent='pidiendo plan al agente…';
+  try{
+    var r = await (await fetch('/api/attack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement:ENG,message:msg})})).json();
+    if(!r.ok){ $('askMsg').textContent=''; toast(r.error||'error'); return; }
+    $('askMsg').textContent='el agente está armando el plan — los pasos aparecen solos.';
+    if(r.job_id) openConsole(r.job_id,'planificación');
+  }catch(e){ $('askMsg').textContent=''; toast('error al pedir el plan'); }
+}
+
+/* ---------- agentes (datalist) ---------- */
+var _sugT=null;
+function suggestAgents(q){
+  clearTimeout(_sugT);
+  q=(q||'').trim();
+  if(q.length<3) return;
+  _sugT=setTimeout(async function(){
+    try{
+      var r = await (await fetch('/api/agents?q='+enc(q))).json();
+      var ags=r.agents||[];
+      var dl=$('agentList'); dl.innerHTML='';
+      ags.forEach(function(a){
+        var name=(typeof a==='string')?a:(a.name||a.agent||a.id||a.slug||'');
+        if(name){ var o=document.createElement('option'); o.value=name; dl.appendChild(o); }
+      });
+    }catch(e){}
+  },350);
+}
+
+/* ---------- consola en vivo de un job ---------- */
+function openConsole(jobId, title){
+  if(!jobId){ toast('ese paso todavía no tiene job'); return; }
+  $('oTitle').textContent='consola · '+(title||jobId);
+  var c=$('oConsole'); c.innerHTML='';
+  $('overlay').classList.add('open');
+  if(cjob){ try{cjob.close();}catch(e){} cjob=null; }
+  var curText=null;
+  function line(cls,txt){ var d=document.createElement('div'); d.className=cls; d.textContent=txt; c.appendChild(d); c.scrollTop=c.scrollHeight; }
+  line('e-sys','── conectando a '+jobId+' ──');
+  cjob=new EventSource('/api/events/'+enc(jobId));
+  cjob.onmessage=function(ev){
+    var d; try{ d=JSON.parse(ev.data); }catch(e){ return; }
+    switch(d.type){
+      case 'ai_token':
+        if(!curText){ curText=document.createElement('div'); curText.className='e-txt'; c.appendChild(curText); }
+        curText.textContent += (d.text||''); c.scrollTop=c.scrollHeight; break;
+      case 'tool':
+        curText=null;
+        if(d.action==='start') line('e-tool','🔧 '+(d.tool||'')+(d.detail?(' · '+d.detail):''));
+        break;
+      case 'phase': curText=null; line('e-phase','⏳ '+(d.phase||'')+' → '+(d.status||'')); break;
+      case 'result': curText=null; var f=d.finding||{}; line('e-find','⚑ '+(f.severity||'?')+' · '+(f.title||'')); break;
+      case 'error': curText=null; line('e-err','✖ '+(d.message||'error')); break;
+      case 'status':
+        if(['success','failed','cancelled'].indexOf(d.status)>=0 && d.job_id){ line('e-sys','── '+d.status+' ──'); try{cjob.close();}catch(e){} }
+        break;
+    }
+  };
+  cjob.onerror=function(){ /* reintenta solo; si terminó, ya cerramos */ };
+}
+function closeConsole(){ $('overlay').classList.remove('open'); if(cjob){ try{cjob.close();}catch(e){} cjob=null; } }
+
+/* ---------- vivo: refrescar duraciones ---------- */
+tick=setInterval(function(){
+  if(STATE && STATE.workers && STATE.workers.length){ renderWorkers(); }
+},1000);
+
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeConsole(); });
+
+/* ---------- init ---------- */
+$('consoleLink').href='/?engagement='+enc(ENG);
+$('reportLink').href='/api/report?engagement='+enc(ENG);
+(async function(){ await loadEngagements(); connectStream(); })();
+</script>
+</body>
+</html>

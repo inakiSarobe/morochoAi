@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · AI Quality</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 11px;font-family:var(--mono);font-size:12px}
+  .btn:hover{border-color:var(--cy)}
+  select{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:12px}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h2 .sub{color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px;margin-left:8px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:26px;font-weight:700;margin-top:4px}
+  .card .v small{font-size:12px;color:var(--dim);font-weight:400}
+  .crit{color:#ff5c5c} .high{color:#ff8a5c} .medium{color:var(--amb)} .low{color:var(--cy)} .info{color:var(--dim)}
+  .ok{color:var(--grn)} .bad{color:var(--red)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+  th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px}
+  td.num,th.num{text-align:right}
+  tr.ev{cursor:pointer} tr.ev:hover{background:var(--panel2)}
+  .badge{font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid var(--line);white-space:nowrap}
+  .b-critical{background:#3a1414;color:#ff9c9c} .b-high{background:#3a2414;color:#ffb28a}
+  .b-medium{background:#2a2410;color:#ffd98a} .b-low{background:#102a2e;color:#8ae0f0} .b-info{background:#1a1f2b;color:var(--dim)}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--dim)}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--amb);word-break:break-all}
+  .muted{color:var(--dim);text-align:center;padding:26px 0}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .tabs{display:flex;gap:4px;margin-left:4px}
+  .tab{cursor:pointer;padding:6px 13px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel2);color:var(--dim);font-size:12px}
+  .tab.on{background:var(--panel);color:var(--cy);border-color:var(--cy)}
+  .bar{height:7px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:60px}
+  .bar>span{display:block;height:100%;background:var(--cy)}
+  .prf{font-weight:700}
+  .hint{color:var(--dim);font-size:11px;margin:2px 0 12px}
+  /* modal drill-down */
+  .umodal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;z-index:120;padding:20px}
+  .umodal.open{display:flex}
+  .umbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px}
+  .umclose{float:right;cursor:pointer;color:var(--dim);border:none;background:none;font-size:18px}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12px;margin:8px 0}
+  .kv .kk{color:var(--dim)}
+  .trace{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  .te{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--panel2);font-size:11px}
+  .te .tt{flex:0 0 120px;color:var(--vio)} .te .tc{flex:1;color:var(--dim);white-space:pre-wrap;word-break:break-word}
+  .review{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  /* ayuda: cualquier cosa con tooltip muestra subrayado punteado + cursor de ayuda */
+  th[title],.tipped{cursor:help;text-decoration:underline dotted var(--dim);text-underline-offset:3px;text-decoration-thickness:1px}
+  th[title]{text-decoration-color:var(--dim)}
+  .reason{white-space:normal;word-break:break-word;line-height:1.5;max-width:520px}
+  .clickhint{color:var(--dim);font-size:11px;margin:0 0 8px} .clickhint b{color:var(--cy)}
+  tr.ev td:first-child{position:relative}
+  tr.ev:hover td{background:var(--panel2)}
+  .go{color:var(--cy);opacity:.55;font-size:11px}
+  .gloss{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;font-size:11.5px;margin:6px 0 2px}
+  .gloss .gk{color:var(--cy)} .gloss .gv{color:var(--dim)}
+  .expl{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:8px 11px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.55}
+  .expl b{color:var(--txt)}
+  td.num,th.num{white-space:nowrap}
+  @media(max-width:640px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .tabs{margin-left:0;flex-wrap:wrap;width:100%} .tab{flex:1;text-align:center;padding:6px 8px}
+    .wrap{padding:12px 10px} .gen{margin-left:0}
+    select,input,button,.btn{font-size:16px}
+    .cards{gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .card .v{font-size:22px}
+    .umbox{padding:15px} .kv{grid-template-columns:1fr;gap:2px 0} .kv .kk{color:var(--cy);margin-top:6px}
+    .reason{max-width:220px} .te .tt{flex:0 0 88px} .filters{gap:6px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · AI Quality Center</h1>
+  <a href="/">← panel</a> <a href="/observatorio">observatorio</a> <a href="/stats">stats</a>
+  <div class="tabs">
+    <div class="tab on" id="tab-resumen" onclick="tab('resumen')">Resumen</div>
+    <div class="tab" id="tab-rendimiento" onclick="tab('rendimiento')">Rendimiento</div>
+    <div class="tab" id="tab-precision" onclick="tab('precision')">Precisión</div>
+    <div class="tab" id="tab-revision" onclick="tab('revision')">Revisión</div>
+    <div class="tab" id="tab-alertas" onclick="tab('alertas')">Alertas <span id="alertdot"></span></div>
+  </div>
+  <select id="days" onchange="reload()">
+    <option value="7">7 días</option><option value="30" selected>30 días</option>
+    <option value="90">90 días</option><option value="0">todo</option>
+  </select>
+  <button class="btn" onclick="reload()">↻ actualizar</button>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap" id="wrap"><div class="muted">Cargando…</div></div>
+
+<div class="umodal" id="umodal" onclick="if(event.target===this)closeModal()">
+  <div class="umbox"><button class="umclose" onclick="closeModal()">✕</button><div id="umbody"></div></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function att(s){return (''+(s==null?'':s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let TAB='resumen';
+let FILTER={category:'',severity:'',label:''};
+
+// tooltips (aparecen al poner el puntero encima). Explican cada columna/dato del sitio.
+const TIP={
+  sev:'Severidad: qué tan grave es el hallazgo. De mayor a menor: critical, high, medium, low, info.',
+  cat:'Categoría: el tipo de problema. Ej: hallucination = el agente afirmó algo sin evidencia; tool_loop = repitió una herramienta muchas veces; correctness = conclusiones técnicas incorrectas; completeness = no hizo todo lo pedido; tool_consistency = lo que dijo no coincide con lo que devolvieron las herramientas.',
+  capa:'Capa que lo detectó. rule = detector determinístico (código, sin IA, muy confiable). llm_judge = evaluación semántica con IA local (Ollama). ground_truth = verdad marcada por un humano (manda sobre todas).',
+  evaluador:'El evaluador concreto que produjo este resultado, y su versión.',
+  conf:'Confianza: qué tan seguro está el EVALUADOR de su propio veredicto, de 0% a 100%. No es la gravedad del problema ni la probabilidad de que el bug exista: es la certeza del que evalúa. Ej: una regla exacta = 100%; el juez IA cuando la evidencia es floja = 60%.',
+  motivo:'Motivo: la explicación del evaluador — qué encontró y por qué lo marcó.',
+  conv:'Conversación (engagement): el cliente/objetivo al que pertenece esta traza. El 👤 significa que ya la revisó un humano.',
+  label:'Veredicto del evaluador: problem (hay problema), ok (todo bien) o unknown (no alcanza la evidencia para decidir).',
+  score:'Puntaje interno del evaluador (0 a 1). Para el juez IA, cuanto más alto, más “problema”. Es distinto de la confianza.',
+  n:'Cantidad (cuántas veces).',
+  p50:'p50 (mediana): la mitad de los casos tardó MENOS que este valor.',
+  p95:'p95: el 95% de los casos tardó menos que este valor (el 5% peor tardó más). Muestra los picos.',
+  p99:'p99: el 99% de los casos tardó menos que este valor (la cola más lenta).',
+  errrate:'Tasa de error: proporción de llamadas a esa herramienta que fallaron.',
+  probrate:'Tasa de problemas: proporción de trazas de ese modelo con al menos un problema detectado.',
+  tp:'TP (verdaderos positivos): el evaluador dijo “problema” y era problema real.',
+  fp:'FP (falsos positivos): dijo “problema” pero NO lo era (se equivocó de más).',
+  fn:'FN (falsos negativos): había un problema real y NO lo detectó (se le escapó).',
+  tn:'TN (verdaderos negativos): dijo “ok” y efectivamente estaba bien.',
+  precision:'Precision: de todo lo que marcó como problema, cuánto era problema real. Baja = flaggea de más.',
+  recall:'Recall: de todos los problemas reales, cuántos detectó. Baja = se le escapan cosas. “—” = todavía no hay problemas reales en la verdad.',
+  f1:'F1: balance entre precision y recall (media armónica). Un solo número para comparar evaluadores.',
+  support:'Cuántas trazas del dataset tienen verdad para esta categoría (la base sobre la que se mide).',
+  agree:'Acuerdo: de lo que revisaste, qué proporción era problema real (= precisión de la máquina sobre lo revisado).',
+};
+function th(label,tp,cls){return `<th${cls?` class="${cls}"`:''}${tp?` title="${att(tp)}"`:''}>${esc(label)}</th>`;}
+function clickhint(){return '<div class="clickhint">Tocá cualquier fila para ver el <b>detalle completo</b> ›</div>';}
+
+function card(k,v,cls,sub,tp){return `<div class="card"${tp?` title="${att(tp)}"`:''} style="${tp?'cursor:help':''}"><div class="k">${esc(k)}</div><div class="v ${cls||''}">${v}${sub?` <small>${esc(sub)}</small>`:''}</div></div>`;}
+function pct(x){return x==null?'—':Math.round(x*100)+'%';}
+function ms(x){if(x==null)return '—'; return x>=1000?(x/1000).toFixed(x>=10000?0:1)+'s':Math.round(x)+'ms';}
+function prfCls(x){return x==null?'':(x>=0.8?'ok':(x>=0.5?'medium':'bad'));}
+
+const TABS=['resumen','rendimiento','precision','revision','alertas'];
+window.tab=function(t){TAB=t;TABS.forEach(x=>$('#tab-'+x).classList.toggle('on',x===t));reload();};
+window.reload=function(){({resumen:loadResumen,rendimiento:loadRendimiento,precision:loadPrecision,revision:loadRevision,alertas:loadAlertas}[TAB])();};
+
+/* ---------------- RESUMEN (Fases 1-4) ---------------- */
+async function loadResumen(){
+  const days=$('#days').value; let sum,evals;
+  try{
+    sum=await (await fetch('/api/quality/summary?days='+days)).json();
+    evals=(await (await fetch('/api/quality/evaluations?limit=500'
+      +(FILTER.category?'&category='+FILTER.category:'')
+      +(FILTER.severity?'&severity='+FILTER.severity:'')
+      +(FILTER.label?'&label='+FILTER.label:''))).json()).evaluations||[];
+  }catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar /api/quality</div>'; return; }
+  $('#gen').textContent=(sum.total||0)+' evaluaciones';
+  const sev=sum.by_severity||{}, cat=sum.by_category||{}, lay=sum.by_layer||{};
+  let h='<h2>Resumen <span class="sub">todos los tenants · vista operador</span></h2>';
+  h+='<div class="expl"><b>Qué es esto:</b> cada corrida de un ataque se evalúa automáticamente. Acá ves los <b>hallazgos</b> (problemas de calidad de la IA) agrupados. Un “problema” no es una vuln del objetivo: es algo que hizo mal el agente (ej: afirmó algo sin evidencia, repitió una herramienta, sacó una conclusión incorrecta).</div>';
+  h+='<div class="cards">';
+  h+=card('Total problemas', sum.total||0,'','','Cantidad total de hallazgos de calidad en el período elegido.');
+  h+=card('Critical', sev.critical||0,'crit','',TIP.sev);
+  h+=card('High', sev.high||0,'high','',TIP.sev);
+  h+=card('Medium', sev.medium||0,'medium','',TIP.sev);
+  h+=card('Low+Info', (sev.low||0)+(sev.info||0),'low','',TIP.sev);
+  h+='</div>';
+  h+='<h2>Por capa</h2><div class="panel"><table><tr>'+th('Capa',TIP.capa)+th('n',TIP.n,'num')+'</tr>'+
+     (Object.entries(lay).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td><span class="tag">${esc(k)}</span></td><td class="num">${v}</td></tr>`).join('')||'<tr><td class="muted" colspan=2>Sin datos</td></tr>')+'</table></div>';
+  h+='<h2>Por categoría</h2><div class="clickhint">Tocá una categoría para <b>filtrar</b> las evaluaciones de abajo ›</div><div class="panel"><table><tr>'+th('Categoría',TIP.cat)+th('n',TIP.n,'num')+'</tr>'+
+     (Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr class="ev" onclick="setFilter('category','${esc(k)}')"><td>${esc(k)}</td><td class="num">${v}</td></tr>`).join('')||'<tr><td class="muted" colspan=2>Sin datos</td></tr>')+'</table></div>';
+  h+='<h2>Evaluaciones</h2><div class="filters">';
+  h+='filtro: '+(FILTER.category?`<span class="tag">cat=${esc(FILTER.category)}</span>`:'')+(FILTER.severity?`<span class="tag">sev=${esc(FILTER.severity)}</span>`:'');
+  h+=' <button class="btn" onclick="clearFilter()">limpiar</button> <button class="btn" onclick="backfill()" title="Re-normaliza los eventos y re-corre los detectores determinísticos (sin IA) sobre todas las trazas.">⟳ reprocesar</button> <button class="btn" onclick="runJudge()" title="Corre el juez con IA local (Ollama) sobre las trazas sospechosas. Tarda ~1-2 min.">⚖ correr LLM Judge</button><span id="jmsg" class="gen"></span></div>';
+  h+=clickhint();
+  h+='<div class="panel"><table><tr>'+th('Sev',TIP.sev)+th('Categoría',TIP.cat)+th('Capa',TIP.capa)+th('Evaluador',TIP.evaluador)+th('Conf',TIP.conf)+th('Motivo',TIP.motivo)+th('Conversación',TIP.conv)+th('','Abrir el detalle completo')+'</tr>';
+  if(evals.length){
+    h+=evals.map(e=>`<tr class="ev" onclick="drill('${esc(e.eval_id)}')">
+      <td><span class="badge b-${esc(e.severity)}">${esc(e.severity)}</span></td>
+      <td>${esc(e.category)}</td><td><span class="tag">${esc(e.layer)}</span></td>
+      <td><span class="tag">${esc(e.evaluator)}</span></td>
+      <td>${pct(e.confidence)}</td>
+      <td class="reason">${esc(e.reason||'')}</td>
+      <td class="tag">${esc(e.conversation||'')} ${e.human_label?'· 👤':''}</td>
+      <td class="go">ver ›</td></tr>`).join('');
+  } else h+='<tr><td class="muted" colspan=8>Sin evaluaciones (todo limpio, o filtrado).</td></tr>';
+  h+='</table></div>';
+  $('#wrap').innerHTML=h;
+}
+window.setFilter=(k,v)=>{FILTER[k]=v;loadResumen();};
+window.clearFilter=()=>{FILTER={category:'',severity:'',label:''};loadResumen();};
+
+/* ---------------- RENDIMIENTO (Fase 6) ---------------- */
+async function loadRendimiento(){
+  const days=$('#days').value; let a;
+  try{ a=await (await fetch('/api/quality/analytics?days='+days)).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar analytics</div>'; return; }
+  $('#gen').textContent=(a.n_events||0)+' eventos · '+(a.n_traces||0)+' trazas';
+  const L=a.latency||{};
+  function latCard(t,st){st=st||{};return card(t,ms(st.p95),'', 'p50 '+ms(st.p50)+' · p99 '+ms(st.p99)+' · n'+(st.n||0));}
+  let h='<h2>Latencia <span class="sub">p95 (con p50/p99). traza = ataque entero · LLM = llamada a ollama</span></h2>';
+  h+='<div class="expl"><b>Latencia</b> = cuánto tarda algo. Se muestra en <b>percentiles</b>: <b>p50</b> es la mitad típica; <b>p95</b> es el 5% más lento (los picos). El número grande de cada tarjeta es el p95. Pasá el puntero por cualquier título de columna para ver qué significa.</div><div class="cards">';
+  h+=latCard('Traza (ataque)',L.traces); h+=latCard('LLM (ollama)',L.llm);
+  if((L.tools||{}).n) h+=latCard('Tool',L.tools);
+  h+='</div>';
+  h+=`<div class="hint">${esc(a.latency_note||'')}</div>`;
+  h+='<h2>Latencia por tipo de evento</h2><div class="panel"><table><tr>'+th('Evento','El tipo de evento medido (mensaje del agente, llamada a herramienta, respuesta del LLM, etc.).')+th('n',TIP.n,'num')+th('p50',TIP.p50,'num')+th('p95',TIP.p95,'num')+th('p99',TIP.p99,'num')+th('máx','El caso más lento observado.','num')+'</tr>';
+  const bt=L.by_event_type||{};
+  h+=Object.entries(bt).sort((x,y)=>(y[1].n||0)-(x[1].n||0)).map(([k,s])=>`<tr><td>${esc(k)}</td><td class="num">${s.n||0}</td><td class="num">${ms(s.p50)}</td><td class="num">${ms(s.p95)}</td><td class="num">${ms(s.p99)}</td><td class="num">${ms(s.max)}</td></tr>`).join('')||'<tr><td class="muted" colspan=6>Sin datos</td></tr>';
+  h+='</table></div>';
+  h+='<h2>Comparación por tool <span class="sub">conteos y tasa de error (datos reales)</span></h2><div class="panel"><table><tr>'+th('Tool','La herramienta que usó el agente (Bash, Read, playwright, MCP, etc.).')+th('llamadas','Cuántas veces se usó.','num')+th('errores','Cuántas fallaron.','num')+th('tasa error',TIP.errrate,'num')+(a.tool_dur_instrumented?th('p50',TIP.p50,'num')+th('p95',TIP.p95,'num'):'')+'</tr>';
+  h+=(a.by_tool||[]).map(t=>`<tr><td><span class="tag">${esc(t.tool)}</span></td><td class="num">${t.calls}</td><td class="num">${t.errors}</td><td class="num ${t.error_rate>0.35?'bad':''}">${t.error_rate==null?'—':Math.round(t.error_rate*100)+'%'}</td>`+(a.tool_dur_instrumented?`<td class="num">${ms(t.p50)}</td><td class="num">${ms(t.p95)}</td>`:'')+`</tr>`).join('')||'<tr><td class="muted" colspan=6>Sin datos</td></tr>';
+  h+='</table></div>';
+  h+='<h2>Comparación por modelo <span class="sub">nivel traza (metadata.model)</span></h2><div class="panel"><table><tr>'+th('Modelo','El modelo de Claude que corrió el ataque.')+th('trazas','Cuántos ataques corrió ese modelo.','num')+th('problemas','Cuántas de sus trazas tuvieron algún problema.','num')+th('tasa',TIP.probrate,'num')+th('lat p95',TIP.p95,'num')+th('costo prom','Costo promedio estimado (API) por ataque.','num')+th('tokens prom','Tokens promedio por ataque.','num')+'</tr>';
+  h+=(a.by_model||[]).map(m=>`<tr><td>${esc(m.model)}</td><td class="num">${m.traces}</td><td class="num">${m.problems}</td><td class="num ${m.problem_rate>0.5?'bad':''}">${pct(m.problem_rate)}</td><td class="num">${ms(m.latency_p95)}</td><td class="num">${m.avg_cost_usd==null?'—':'$'+m.avg_cost_usd}</td><td class="num">${m.avg_tokens==null?'—':m.avg_tokens.toLocaleString()}</td></tr>`).join('')||'<tr><td class="muted" colspan=7>Sin datos</td></tr>';
+  h+='</table></div>';
+  // tendencias
+  const tr=a.trends||[]; const maxT=Math.max(1,...tr.map(d=>d.traces));
+  h+='<h2>Tendencias por día</h2><div class="panel"><table><tr>'+th('Día','La fecha.')+th('trazas','Ataques corridos ese día.')+th('problemas','Problemas detectados ese día.','num')+th('tool calls','Llamadas a herramientas ese día.','num')+th('tasa error',TIP.errrate,'num')+th('lat traza p95',TIP.p95,'num')+'</tr>';
+  h+=tr.slice(-30).map(d=>`<tr><td>${esc(d.day)}</td><td><div class="bar"><span style="width:${Math.round(100*d.traces/maxT)}%"></span></div><span class="gen">${d.traces}</span></td><td class="num">${d.problems}</td><td class="num">${d.tool_calls}</td><td class="num ${d.tool_error_rate>0.35?'bad':''}">${Math.round(d.tool_error_rate*100)}%</td><td class="num">${ms(d.trace_latency_p95)}</td></tr>`).join('')||'<tr><td class="muted" colspan=6>Sin datos</td></tr>';
+  h+='</table></div>';
+  h+=`<div class="hint">Nota: ${esc(a.agent_note||'')}</div>`;
+  $('#wrap').innerHTML=h;
+}
+
+/* ---------------- PRECISIÓN (Fase 5) ---------------- */
+async function loadPrecision(){
+  const bl=window.__baseline||''; let d, dsinfo={datasets:[],regression_history:[]};
+  try{ d=await (await fetch('/api/quality/metrics?dataset=default'+(bl?'&baseline='+bl:''))).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar métricas</div>'; return; }
+  try{ dsinfo=await (await fetch('/api/quality/datasets')).json(); }catch(e){}
+  const m=d.metrics||{}, gt=d.ground_truth||{}, snaps=d.snapshots||[];
+  $('#gen').textContent=(gt.total||0)+' etiquetas de verdad';
+  let h='<h2>Precisión vs. ground truth <span class="sub">P/R/F1 de reglas y LLM judge contra la verdad</span></h2>';
+  h+='<div class="expl"><b>Qué mide:</b> qué tan bien acierta cada evaluador, comparándolo contra la <b>verdad</b> (lo que un humano confirmó en «Revisión»). <b>Precision</b> = de lo que marcó, cuánto era real. <b>Recall</b> = de lo real, cuánto detectó. <b>F1</b> = el balance de ambas. Pasá el puntero por cada título para ver la definición.</div>';
+  h+='<div class="filters"><button class="btn" onclick="seedGT()" title="Convierte las revisiones que ya hiciste (👤) en etiquetas de verdad, para arrancar sin empezar de cero.">⇩ seed desde reviews</button> <button class="btn" onclick="snapshot()" title="Guarda las métricas actuales como punto de comparación (baseline) para detectar si empeoran más adelante.">📌 snapshot baseline</button>';
+  h+=' <span class="tipped" title="Un baseline es una foto de las métricas en un momento. Elegí uno para comparar el estado actual y ver si mejoró o empeoró.">baseline</span>: <select id="bl" onchange="window.__baseline=this.value;loadPrecision()"><option value="">—</option>'+
+     snaps.map(s=>`<option value="${esc(s.snap_id)}" ${s.snap_id===bl?'selected':''}>${esc(s.label)} · ${new Date(s.ts*1000).toLocaleDateString()}</option>`).join('')+'</select>';
+  h+='<span id="pmsg" class="gen"></span></div>';
+
+  if(!m.ground_truth){
+    h+=`<div class="panel muted">Todavía no hay ground truth. Marcá evaluaciones como problema/falso-positivo en «Revisión», o tocá «seed desde reviews».</div>`;
+    $('#wrap').innerHTML=h; return;
+  }
+  const mi=m.micro||{};
+  h+='<div class="cards">';
+  h+=card('Precision (micro)', pct(mi.precision), prfCls(mi.precision),'',TIP.precision+' (micro = juntando todos los grupos)');
+  h+=card('Recall (micro)', pct(mi.recall), prfCls(mi.recall),'',TIP.recall+' (micro = juntando todos los grupos)');
+  h+=card('F1 (micro)', pct(mi.f1), prfCls(mi.f1),'',TIP.f1);
+  h+=card('Etiquetas verdad', gt.total||0,'', (gt.by_label?('problem '+(gt.by_label.problem||0)+' · ok '+(gt.by_label.ok||0)):''),'Cuántas trazas confirmó un humano (la base para medir).');
+  h+='</div>';
+  h+='<h2>Por capa / categoría</h2><div class="panel"><table><tr>'+th('Grupo','Combinación capa + categoría que se está midiendo (ej: llm_judge/hallucination).')+th('TP',TIP.tp,'num')+th('FP',TIP.fp,'num')+th('FN',TIP.fn,'num')+th('TN',TIP.tn,'num')+th('Precision',TIP.precision,'num')+th('Recall',TIP.recall,'num')+th('F1',TIP.f1,'num')+th('n',TIP.support,'num')+'</tr>';
+  h+=(m.groups||[]).map(g=>`<tr><td><span class="tag">${esc(g.layer)}</span> ${esc(g.category)}</td><td class="num">${g.tp}</td><td class="num">${g.fp}</td><td class="num">${g.fn}</td><td class="num">${g.tn}</td><td class="num prf ${prfCls(g.precision)}">${pct(g.precision)}</td><td class="num prf ${prfCls(g.recall)}">${pct(g.recall)}</td><td class="num prf ${prfCls(g.f1)}">${pct(g.f1)}</td><td class="num">${g.support}</td></tr>`).join('')||'<tr><td class="muted" colspan=9>Sin grupos</td></tr>';
+  h+='</table></div>';
+
+  if(d.regression && !d.regression.error){
+    const rg=d.regression;
+    h+=`<h2>Regresión vs baseline <span class="sub">umbral ΔF1 ≤ -${rg.threshold} · ${rg.regressed} regresión(es)</span></h2><div class="panel"><table><tr>`+th('Grupo','Capa + categoría comparada.')+th('F1 baseline','F1 que tenía en la foto guardada.','num')+th('F1 ahora','F1 actual.','num')+th('Δ','Cuánto cambió (en puntos porcentuales). Negativo = empeoró.','num')+th('','')+'</tr>';
+    h+=(rg.rows||[]).map(r=>`<tr><td>${esc(r.group)}</td><td class="num">${pct(r.f1_baseline)}</td><td class="num">${pct(r.f1_now)}</td><td class="num ${r.delta<0?'bad':(r.delta>0?'ok':'')}">${r.delta==null?'—':(r.delta>0?'+':'')+Math.round(r.delta*100)+'pp'}</td><td>${r.regression?'<span class="badge b-high">REGRESIÓN</span>':''}</td></tr>`).join('')||'<tr><td class="muted" colspan=5>Sin comparables</td></tr>';
+    h+='</table></div>';
+  }
+  // por versión (para ver evolución de prompts/detectores)
+  if((m.by_version||[]).length){
+    h+='<h2>Por versión de evaluador <span class="sub">para comparar prompts/detectores</span></h2><div class="panel"><table><tr>'+th('Grupo','Capa + categoría.')+th('Versión','Versión del prompt/detector que produjo estos resultados.')+th('Precision',TIP.precision,'num')+th('Recall',TIP.recall,'num')+th('F1',TIP.f1,'num')+th('n',TIP.support,'num')+'</tr>';
+    h+=m.by_version.map(g=>`<tr><td>${esc(g.group)}</td><td><span class="tag">${esc(g.version)}</span></td><td class="num ${prfCls(g.precision)}">${pct(g.precision)}</td><td class="num ${prfCls(g.recall)}">${pct(g.recall)}</td><td class="num ${prfCls(g.f1)}">${pct(g.f1)}</td><td class="num">${g.support}</td></tr>`).join('');
+    h+='</table></div>';
+  }
+  // suite de regresión (Fase 8)
+  h+='<h2>Suite de regresión <span class="sub">gate pass/fail sobre un dataset gold</span></h2>';
+  h+='<div class="hint">Corré la suite después de tocar un prompt o detector: mide P/R/F1 en el dataset y FALLA si el F1 baja más que el umbral vs el baseline. «reprocesar» re-corre los detectores determinísticos antes de medir (para cambios de código).</div>';
+  const dss=(dsinfo.datasets&&dsinfo.datasets.length)?dsinfo.datasets:[{dataset:'default',n:0}];
+  h+='<div class="filters">dataset: <select id="rds">'+dss.map(x=>`<option value="${esc(x.dataset)}">${esc(x.dataset)} (${x.n||0} etiq · ${x.traces||0} trazas)</option>`).join('')+'</select>';
+  h+=' baseline: <select id="rbl"><option value="">— (requerido para el gate)</option>'+snaps.map(s=>`<option value="${esc(s.snap_id)}">${esc(s.label)}</option>`).join('')+'</select>';
+  h+=' <label style="color:var(--dim)"><input type="checkbox" id="rrep"> reprocesar</label>';
+  h+=' <button class="btn" onclick="runSuite()">▶ correr suite</button><span id="smsg" class="gen"></span></div>';
+  h+='<div id="sresult"></div>';
+  const hist=dsinfo.regression_history||[];
+  h+='<div class="panel"><table><tr>'+th('Fecha','Cuándo se corrió la suite.')+th('Dataset','El conjunto gold contra el que se midió.')+th('Resultado','PASS = ningún grupo empeoró más que el umbral. FAIL = algún grupo regresó.')+th('regresiones','Cuántos grupos empeoraron.','num')+th('reproc.','Si re-corrió los detectores antes de medir.')+th('por','Quién la corrió.')+'</tr>';
+  h+=hist.map(r=>`<tr><td>${new Date(r.ts*1000).toLocaleString()}</td><td>${esc(r.dataset)}</td><td>${r.passed==1?'<span class="badge b-low">PASS</span>':(r.passed==0?'<span class="badge b-high">FAIL</span>':'—')}</td><td class="num">${r.regressed}</td><td>${r.reprocessed?'sí':'no'}</td><td class="tag">${esc(r.author||'')}</td></tr>`).join('')||'<tr><td class="muted" colspan=6>Sin corridas todavía</td></tr>';
+  h+='</table></div>';
+  $('#wrap').innerHTML=h;
+}
+window.runSuite=async function(){
+  const dataset=$('#rds').value, baseline=$('#rbl').value, reprocess=$('#rrep').checked;
+  $('#smsg').textContent='corriendo…';
+  let r; try{ r=await (await fetch('/api/quality/regression/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset,baseline,reprocess})})).json(); }
+  catch(e){ $('#smsg').textContent='error'; return; }
+  $('#smsg').textContent='';
+  let s='';
+  if(r.error){ s=`<div class="panel"><span class="bad">${esc(r.error)}</span></div>`; }
+  else if(r.passed===null){ s=`<div class="panel">${esc(r.note||'Métricas calculadas (sin gate).')}</div>`; }
+  else{
+    s=`<div class="panel"><b>${r.passed?'<span class="ok">✔ PASS</span>':'<span class="bad">✘ FAIL</span>'}</b> · ${r.regression.regressed} regresión(es) · dataset ${esc(r.dataset)}${r.reprocessed?' · reprocesado':''}`;
+    s+='<table style="margin-top:8px"><tr><th>Grupo</th><th class="num">F1 base</th><th class="num">F1 ahora</th><th class="num">Δ</th><th></th></tr>';
+    s+=(r.regression.rows||[]).map(x=>`<tr><td>${esc(x.group)}</td><td class="num">${pct(x.f1_baseline)}</td><td class="num">${pct(x.f1_now)}</td><td class="num ${x.delta<0?'bad':(x.delta>0?'ok':'')}">${x.delta==null?'—':(x.delta>0?'+':'')+Math.round(x.delta*100)+'pp'}</td><td>${x.regression?'<span class="badge b-high">REGRESIÓN</span>':''}</td></tr>`).join('');
+    s+='</table></div>';
+  }
+  $('#sresult').innerHTML=s;
+};
+window.seedGT=async function(){$('#pmsg').textContent='sembrando…';const r=await (await fetch('/api/quality/groundtruth/seed',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();$('#pmsg').textContent=`${r.seeded} etiquetas desde reviews`;loadPrecision();};
+window.snapshot=async function(){const label=prompt('Nombre del baseline (ej: judge-p1):','baseline-'+new Date().toISOString().slice(0,10));if(!label)return;$('#pmsg').textContent='guardando…';const r=await (await fetch('/api/quality/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})})).json();$('#pmsg').textContent='snapshot '+(r.snap_id||'')+' guardado';loadPrecision();};
+
+/* ---------------- REVISIÓN (Fase 7) ---------------- */
+async function loadRevision(){
+  let d;
+  try{ d=await (await fetch('/api/quality/review/queue?only_pending=1&limit=80')).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar la cola</div>'; return; }
+  const q=d.queue||[], s=d.stats||{};
+  $('#gen').textContent=(s.pending||0)+' pendientes';
+  let h='<h2>Revisión humana <span class="sub">confirmá o descartá cada hallazgo · alimenta el ground truth</span></h2>';
+  h+='<div class="expl"><b>Para qué sirve:</b> vos confirmás si cada hallazgo de la IA era <b>real</b> (✔) o un <b>falso positivo</b> (✘). Con eso el sistema aprende cuánto acierta cada evaluador (pestaña Precisión). Es opcional pero mientras más revises, mejores son las métricas.</div><div class="cards">';
+  h+=card('Pendientes', s.pending||0, s.pending?'medium':'ok','','Hallazgos que todavía nadie revisó.');
+  h+=card('Revisadas', s.reviewed||0,'','','Hallazgos que ya marcaste como reales o falsos.');
+  h+=card('Acuerdo (precisión)', s.agreement_rate==null?'—':Math.round(s.agreement_rate*100)+'%', prfCls(s.agreement_rate),'',TIP.agree);
+  h+=card('Total evals', s.total||0,'','','Total de evaluaciones (revisadas + pendientes).');
+  h+='</div>';
+  h+=clickhint();
+  h+='<h2>Cola de pendientes <span class="sub">prioridad: severidad, luego recientes</span></h2><div class="panel"><table><tr>'+th('Sev',TIP.sev)+th('Categoría',TIP.cat+' ⚑ = la misma traza fue marcada por reglas Y por el juez IA (mayor prioridad de revisión).')+th('Capa',TIP.capa)+th('Conf',TIP.conf)+th('Motivo',TIP.motivo)+th('Conversación',TIP.conv)+th('Acción','Marcá si el hallazgo era real (✔) o un falso positivo (✘).')+'</tr>';
+  if(q.length){
+    h+=q.map(e=>`<tr class="ev">
+      <td onclick="drill('${e.eval_id}')"><span class="badge b-${esc(e.severity)}">${esc(e.severity)}</span></td>
+      <td onclick="drill('${e.eval_id}')">${esc(e.category)} ${e.cross_layer?'<span class="tipped" title="Desacuerdo entre capas: reglas y juez IA marcaron esta traza. Alta prioridad.">⚑</span>':''}</td>
+      <td onclick="drill('${e.eval_id}')"><span class="tag">${esc(e.layer)}</span></td>
+      <td onclick="drill('${e.eval_id}')">${pct(e.confidence)}</td>
+      <td class="reason" onclick="drill('${e.eval_id}')">${esc(e.reason||'')}</td>
+      <td class="tag" onclick="drill('${e.eval_id}')">${esc(e.conversation||'')}</td>
+      <td style="white-space:nowrap"><button class="btn" onclick="event.stopPropagation();qreview('${e.eval_id}','true_positive')">✔ real</button> <button class="btn" onclick="event.stopPropagation();qreview('${e.eval_id}','false_positive')">✘ falso</button></td></tr>`).join('');
+  } else h+='<tr><td class="muted" colspan=7>Nada pendiente 🎉</td></tr>';
+  h+='</table></div>';
+  $('#wrap').innerHTML=h;
+}
+window.qreview=async function(id,label){
+  await fetch('/api/quality/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eval_id:id,human_label:label})});
+  loadRevision();
+};
+
+/* ---------------- ALERTAS (Fase 9) ---------------- */
+async function loadAlertas(){
+  let active=[],counts={};
+  try{ const d=await (await fetch('/api/quality/alerts?status=active')).json(); active=d.alerts||[]; counts=d.counts||{}; }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar alertas</div>'; return; }
+  $('#gen').textContent=active.length+' activas';
+  let h='<h2>Alertas <span class="sub">umbral + anomalías · se evalúan al terminar cada ataque</span></h2>';
+  h+='<div class="expl"><b>Qué es esto:</b> avisos automáticos cuando algo se sale de lo normal — demasiados problemas, una herramienta que falla mucho, el juez IA que no responde, o un pico raro respecto a los días anteriores. <b>“visto”</b> = la reconocés; <b>“resolver”</b> = ya está solucionada.</div>';
+  h+='<div class="filters"><button class="btn" onclick="checkAlerts()" title="Vuelve a evaluar las reglas contra los datos actuales y crea alertas nuevas si corresponde.">⟳ evaluar ahora</button><span id="amsg" class="gen"></span></div>';
+  h+='<div class="cards">';
+  h+=card('Activas', active.length, active.length?'crit':'ok','','Alertas sin atender.');
+  h+=card('Reconocidas', counts.ack||0,'','','Alertas que marcaste como vistas.');
+  h+=card('Resueltas', counts.resolved||0,'low','','Alertas que marcaste como solucionadas.');
+  h+='</div>';
+  h+='<div class="hint">Reglas y umbrales en <code>config.json → alerts</code>. Las anomalías usan z-score sobre las series diarias (necesitan varios días de historia; si no, lo dicen y no inventan). Dedup: una alerta no se repite mientras siga activa.</div>';
+  h+='<div class="panel"><table><tr>'+th('Sev',TIP.sev)+th('Tipo','threshold = superó un límite fijo de config. anomaly = se apartó de lo normal (z-score). regression = falló la suite de regresión.')+th('Categoría','Qué métrica disparó la alerta (ej: problem_rate, tool_error_rate, latency_p95).')+th('Alcance','A qué aplica: global, una herramienta, un modelo, etc.')+th('Mensaje','Descripción de qué pasó y contra qué umbral.')+th('Acción','“visto” = reconocida. “resolver” = ya solucionada.')+'</tr>';
+  if(active.length){
+    h+=active.map(a=>`<tr>
+      <td><span class="badge b-${esc(a.severity)}">${esc(a.severity)}</span></td>
+      <td><span class="tag">${esc(a.kind)}</span></td>
+      <td>${esc(a.category)}</td>
+      <td class="tag">${esc(a.scope||'')}</td>
+      <td class="reason">${esc(a.message||'')}</td>
+      <td style="white-space:nowrap"><button class="btn" onclick="ackAlert('${a.alert_id}','ack')">visto</button> <button class="btn" onclick="ackAlert('${a.alert_id}','resolved')">resolver</button></td></tr>`).join('');
+  } else h+='<tr><td class="muted" colspan=6>Sin alertas activas ✅</td></tr>';
+  h+='</table></div>';
+  $('#wrap').innerHTML=h;
+}
+window.checkAlerts=async function(){
+  $('#amsg').textContent='evaluando…';
+  const r=await (await fetch('/api/quality/alerts/check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+  $('#amsg').textContent=`${r.created||0} nueva(s) · ${r.active_total||0} activas`;
+  refreshAlertDot(); loadAlertas();
+};
+window.ackAlert=async function(id,status){
+  await fetch('/api/quality/alerts/ack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alert_id:id,status})});
+  refreshAlertDot(); loadAlertas();
+};
+async function refreshAlertDot(){
+  try{ const d=await (await fetch('/api/quality/alerts?status=active&limit=1')).json();
+    const n=(d.counts&&d.counts.active)||0;
+    const el=$('#alertdot'); el.textContent=n?' ●':''; el.style.color='var(--red)';
+  }catch(e){}
+}
+
+/* ---------------- drill-down + review (compartido) ---------------- */
+function labCls(l){return l==='problem'?'high':(l==='ok'?'low':'info');}
+function labTxt(l){return l==='problem'?'problem (hay problema)':(l==='ok'?'ok (todo bien)':(l==='unknown'?'unknown (evidencia insuficiente)':(l||'—')));}
+async function drill(id){
+  const d=await (await fetch('/api/quality/evaluation/'+id)).json();
+  const e=d.evaluation||{}, tr=d.trace||[]; const evi=e.evidence||[];
+  let h=`<h2 style="margin-top:0">${esc(e.category)} · <span class="badge b-${esc(e.severity)}" title="${att(TIP.sev)}">${esc(e.severity)}</span></h2>`;
+  h+='<div class="kv">';
+  h+=`<div class="kk"><span class="tipped" title="${att(TIP.label)}">Veredicto</span></div><div><span class="badge b-${labCls(e.label)}">${esc(labTxt(e.label))}</span></div>`;
+  h+=`<div class="kk">¿Qué pasó?</div><div class="reason">${esc(e.reason||'—')}</div>`;
+  h+=`<div class="kk"><span class="tipped" title="${att(TIP.capa)}">Evaluador</span></div><div>${esc(e.evaluator)} <span class="gen">v${esc(e.evaluator_version)}</span> · capa <span class="tag">${esc(e.layer)}</span></div>`;
+  h+=`<div class="kk"><span class="tipped" title="${att(TIP.conf)}">Confianza</span></div><div>${pct(e.confidence)}${e.score!=null?` · <span class="tipped" title="${att(TIP.score)}">score ${e.score}</span>`:''}</div>`;
+  h+=`<div class="kk"><span class="tipped" title="${att(TIP.conv)}">Conversación</span></div><div>${esc(e.conversation||'')} · tenant ${esc(e.tenant)}</div>`;
+  h+=`<div class="kk"><span class="tipped" title="La traza = una corrida del ataque (un job de claude -p). Abajo se reconstruye evento por evento.">Traza (job)</span></div><div><code>${esc(e.trace_id||'')}</code></div>`;
+  h+=`<div class="kk"><span class="tipped" title="Los eventos concretos (IDs) en los que el evaluador basó su veredicto.">Evidencia</span></div><div><code>${esc(JSON.stringify(evi))}</code></div>`;
+  h+='</div>';
+  h+=`<div class="review"><b>¿Es un problema real?</b> <span class="gen">(tu respuesta fija la verdad y mejora las métricas de Precisión)</span>${e.human_label?` · ya marcada: <span class="tag">${esc(e.human_label)}</span>`:''}
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn" onclick="review('${id}','true_positive')" title="El hallazgo era correcto: sí había un problema.">✔ Sí, problema real</button>
+      <button class="btn" onclick="review('${id}','false_positive')" title="El evaluador se equivocó: no había problema.">✘ No, falso positivo</button>
+    </div><div id="rmsg" class="gen"></div></div>`;
+  h+='<div class="trace"><b>Traza reconstruida</b> <span class="gen tipped" title="Cada paso del ataque: mensajes del agente, llamadas a herramientas y sus resultados. Pasá el puntero por una línea para ver el texto completo.">(qué hizo el agente, paso a paso)</span>';
+  if(tr.length){
+    h+=tr.slice(0,80).map(ev=>`<div class="te"><span class="tt">${esc(ev.event_type)}${ev.tool_name?' · '+esc(ev.tool_name):''}</span><span class="tc" title="${att((ev.content||'').slice(0,1500))}">${esc((ev.content||'').slice(0,300))}${(ev.content||'').length>300?' …':''}</span></div>`).join('');
+    if(tr.length>80) h+=`<div class="gen">… ${tr.length-80} eventos más</div>`;
+  } else h+='<div class="muted">Sin eventos.</div>';
+  h+='</div>';
+  $('#umbody').innerHTML=h; $('#umodal').classList.add('open');
+}
+window.drill=drill;
+window.closeModal=()=>$('#umodal').classList.remove('open');
+window.review=async function(id,label){
+  const r=await (await fetch('/api/quality/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eval_id:id,human_label:label})})).json();
+  document.getElementById('rmsg').textContent='Guardado ✓'+(r.ground_truth?' · verdad fijada':''); reload();
+};
+window.backfill=async function(){$('#jmsg').textContent='reprocesando…';await fetch('/api/quality/backfill',{method:'POST'});loadResumen();};
+window.runJudge=async function(){$('#jmsg').textContent='LLM Judge corriendo (Ollama)…';const r=await (await fetch('/api/quality/judge/run',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();$('#jmsg').textContent=r.started?'Judge en segundo plano; recargá en ~1-2 min':(r.error||'');};
+
+loadResumen();
+refreshAlertDot();
+</script>
+</body>
+</html>

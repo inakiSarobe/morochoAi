@@ -1,0 +1,52 @@
+# morochoAi — versión de UN solo usuario. Un solo contenedor con TODO adentro
+# (web + bridge + claude + MCP interno + tools).
+# Ollama (GPU) y Burp (GUI) viven en el host; el contenedor los alcanza por host.docker.internal.
+#
+# Nombre de proyecto, contenedor, imagen y volúmenes: morochoai*. Los volúmenes llevan `name:` fijo,
+# así que se reusan aunque se corra con otro -p.
+#
+# SOLO EN TU PC: sin nginx ni dominio. El puerto se publica únicamente en 127.0.0.1 → se abre en
+# http://localhost:8711 y desde otra máquina de la red no se puede entrar. Sin login (usuario único).
+# Red: la red interna propia del proyecto (morochoai_default), que no expone nada hacia afuera.
+name: morochoai
+
+services:
+  morochoai:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: morochoai:latest
+    container_name: morochoai
+    restart: unless-stopped
+    environment:
+      - RTAI_GATEWAY=host.docker.internal
+      - PYTHONPATH=/app
+      # descomenta para forzar la URL de Ollama del host:
+      # - OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8711:8710"  # SOLO localhost:8711 -> app 8710 dentro del contenedor
+    volumes:
+      # --- auth de claude: cada cuenta se loguea con el flujo oficial (claude_account/) y su credencial
+      #     vive en el volumen de datos (CLAUDE_CONFIG_DIR por cuenta). No se monta ~/.claude global. ---
+      # --- TODO el codigo en vivo (editar cualquier .py/UI/config -> restart, sin rebuild) ---
+      - .:/app:ro
+      # --- persistencia (findings, RoE, sesiones/consola, memoria vectorial, arsenal) ---
+      - morochoai_data:/app/data
+      - morochoai_logs:/app/logs
+      - morochoai_mem:/app/memory/index
+      - morochoai_arsenal:/app/tools_forge/registry
+      - morochoai_nuclei:/root/nuclei-templates
+
+volumes:
+  morochoai_data:
+    name: morochoai_data
+  morochoai_logs:
+    name: morochoai_logs
+  morochoai_mem:
+    name: morochoai_mem
+  morochoai_arsenal:
+    name: morochoai_arsenal
+  morochoai_nuclei:
+    name: morochoai_nuclei

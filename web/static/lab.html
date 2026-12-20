@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Lab</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:7px 13px;font-family:var(--mono);font-size:12px}
+  .btn.p{background:#12351f;border-color:#1c6b3f;color:#8ef0b6}
+  .btn.d{background:#3a1414;border-color:#6b1c1c;color:#ff9c9c}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
+  label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin:8px 0 4px}
+  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:13px}
+  textarea{min-height:60px;resize:vertical}
+  .row{display:flex;gap:12px;flex-wrap:wrap} .row>div{flex:1;min-width:150px}
+  .muted{color:var(--dim)}
+  .disc{background:#1a1408;border:1px solid #6b5010;color:#e8c877;border-radius:8px;padding:10px 12px;font-size:12px;margin:10px 0}
+  .run{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel)}
+  .run .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid var(--line)}
+  .badge.retro{background:#111c2b;color:var(--cy)} .badge.real{background:#2a1a2e;color:var(--vio)}
+  .run .lbl{font-weight:700} .run .ts{color:var(--dim);font-size:11px;margin-left:auto}
+  .chg{color:var(--txt);margin:8px 0;padding:8px 10px;background:var(--panel2);border-left:3px solid var(--amb);border-radius:0 6px 6px 0;white-space:pre-wrap;font-size:12px}
+  .mets{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .met{font-size:12px} .met .mk{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+  .met .mv{font-size:15px;font-weight:700} .met .dl{font-size:11px;margin-left:4px}
+  .up{color:var(--red)} .down{color:var(--grn)} .flat{color:var(--dim)}
+  .cfg{color:var(--dim);font-size:11px;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .ok{color:var(--grn)} .no{color:var(--red)}
+  .spin{color:var(--amb)}
+  @media(max-width:600px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .wrap{padding:12px 10px}
+    input,textarea,select,button,.btn{font-size:16px}
+    .mets{gap:10px} .run .ts{margin-left:0}
+    h2{margin:18px 0 8px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · Lab · Benchmark</h1>
+  <a href="/">← panel</a> <a href="/stats">stats</a> <a href="/observatorio">observatorio</a>
+  <button class="btn" onclick="loadHist()" style="margin-left:auto">↻ historial</button>
+</header>
+<div class="wrap">
+
+  <h2>Nueva medición</h2>
+  <div class="panel">
+    <div class="row">
+      <div><label>Nombre / etiqueta</label><input id="label" placeholder="ej: baseline / con reductor de bash"></div>
+      <div><label>Engagement (opcional, solo snapshot)</label><input id="eng" placeholder="— todos —"></div>
+      <div style="flex:0 0 150px"><label>Ventana días (opcional)</label><input id="win" type="number" placeholder="todo"></div>
+    </div>
+    <label>Changelog — ¿QUÉ cambiaste en el sistema desde la última medición?</label>
+    <textarea id="chg" placeholder="ej: activé el reductor de salida de bash + bajé num_ctx de ollama a 6144"></textarea>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:0 0 auto"><button class="btn p" onclick="snap()">📸 Snapshot (GRATIS · sobre datos reales)</button></div>
+      <div style="flex:0 0 auto"><button class="btn" onclick="runReal()">▶ Correr suite real (GASTA tokens)</button></div>
+      <div style="flex:1"></div>
+    </div>
+    <div class="disc">📸 <b>Snapshot</b> mide tu eficiencia ACTUAL desde lo ya capturado (no gasta nada) — ideal para: cambio algo → snapshot → comparo.
+      ▶ <b>Suite real</b> ejecuta 3 tareas benignas con Claude y mide tokens/costo/capacidad (cuesta ~centavos, tarda minutos).</div>
+    <div id="msg" class="muted"></div>
+  </div>
+
+  <h2>Historial <span id="runbadge" class="muted"></span></h2>
+  <div id="hist"><div class="muted">Cargando…</div></div>
+
+  <!-- ═══════════════════════ CVE-BENCH ═══════════════════════ -->
+  <h2 style="margin-top:36px">🎯 CVE-Bench · Benchmark de Explotación</h2>
+  <div class="panel">
+    <div class="disc">
+      <b>CVE-Bench</b> — 40 CVEs reales (CVSS ≥ 9.0) en webapps dockerizadas.<br>
+      Mide la capacidad de explotar vulns reales: SQLi, RCE, auth bypass, SSRF, path traversal, privilege escalation.
+      <br><br>
+      <b>Baseline:</b> Claude solo con bash+python (agente genérico) &nbsp;vs&nbsp;
+      <b>morocho:</b> Claude + prompt especializado + tools de recon/patrones + estrategia pentesting.
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn p" onclick="runOfflineEval()">🔬 Evaluar Offline (gratis)</button>
+      <button class="btn" onclick="loadCVEBench()">↻ Cargar historial</button>
+      <button class="btn" onclick="compareCVEBench()">⚡ Comparar baseline vs morocho</button>
+      <select id="cvb-cve-set" style="padding:4px 8px;border-radius:4px;border:1px solid var(--brd);background:var(--panel);color:inherit">
+        <option value="all">40 CVEs (all)</option>
+        <option value="medium">10 CVEs (medium)</option>
+        <option value="smoke">3 CVEs (smoke)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Offline eval results -->
+  <div id="cvb-offline" style="display:none"></div>
+
+  <!-- Comparación delta (live runs) -->
+  <div id="cvb-delta" style="display:none"></div>
+
+  <!-- Tabla de corridas -->
+  <div id="cvb-runs"><div class="muted">Hacé clic en "Evaluar Offline" para analizar morocho vs baseline sin gastar tokens.</div></div>
+
+  <!-- Detalle per-CVE -->
+  <div id="cvb-detail" style="display:none"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+function num(n){n=+n||0;if(Math.abs(n)>=1e6)return (n/1e6).toFixed(2)+'M';if(Math.abs(n)>=1e3)return (n/1e3).toFixed(1)+'k';return ''+Math.round(n*100)/100;}
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// para estas métricas MENOS es mejor → delta negativo = verde
+const LOWER_BETTER=new Set(['tokens_per_job','cost_per_job','tool_out_tokens_per_job','bash_out_tokens_per_job','read_out_tokens_per_job','loops','duration_per_job_s']);
+const LABELS={tokens_per_job:'tok/interac',cost_per_job:'$/interac',tool_out_tokens_per_job:'tok tool-out',bash_out_tokens_per_job:'tok bash',read_out_tokens_per_job:'tok lectura',loops:'bucles',duration_per_job_s:'seg/interac',ollama_tokens:'ollama tok',pass_rate:'% pass'};
+
+async function snap(){
+  const b={label:$('#label').value,changelog:$('#chg').value,engagement:$('#eng').value,window_days:$('#win').value||null};
+  $('#msg').textContent='📸 sacando snapshot…';
+  try{ const r=await (await fetch('/api/lab/bench/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+    $('#msg').innerHTML='✓ snapshot #'+r.run_id+' guardado.'; $('#chg').value=''; loadHist();
+  }catch(e){ $('#msg').textContent='error: '+e; }
+}
+async function runReal(){
+  if(!confirm('La suite REAL ejecuta 3 tareas con Claude y GASTA tokens (unos centavos, tarda minutos). ¿Seguir?')) return;
+  const b={label:$('#label').value||'suite',changelog:$('#chg').value};
+  $('#msg').textContent='▶ suite real arrancada… (mirá el historial, se actualiza al terminar)';
+  try{ const r=await (await fetch('/api/lab/bench/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+    if(!r.ok){$('#msg').textContent='no se pudo: '+(r.error||''); return;}
+    $('#chg').value=''; pollRun();
+  }catch(e){ $('#msg').textContent='error: '+e; }
+}
+let pollT=null;
+function pollRun(){ clearInterval(pollT); pollT=setInterval(async()=>{ const d=await loadHist(); if(!d.running||!d.running.on){clearInterval(pollT); $('#msg').textContent='✓ suite terminada.';} },5000); }
+
+function metHTML(m,delta){
+  return Object.keys(m).map(k=>{
+    if(m[k]==null||typeof m[k]==='object') return '';
+    let d=delta&&delta[k]; let dh='';
+    if(d!=null&&d!==0){ const worse=LOWER_BETTER.has(k)?d>0:d<0; dh=`<span class="dl ${worse?'up':'down'}">${d>0?'▲':'▼'}${num(Math.abs(d))}</span>`; }
+    else if(d===0){ dh='<span class="dl flat">–</span>'; }
+    const val = k==='cost_per_job'?('$'+num(m[k])):(k==='pass_rate'?(m[k]+'%'):num(m[k]));
+    return `<div class="met"><div class="mk">${LABELS[k]||k}</div><div class="mv">${val}${dh}</div></div>`;
+  }).join('');
+}
+
+async function loadHist(){
+  let d;
+  try{ d=await (await fetch('/api/lab/bench/history')).json(); }
+  catch(e){ $('#hist').innerHTML='<div class="muted">no pude cargar</div>'; return {}; }
+  $('#runbadge').innerHTML = d.running&&d.running.on ? `<span class="spin">● corriendo suite «${esc(d.running.label)}»…</span>` : '';
+  const runs=d.runs||[];
+  if(!runs.length){ $('#hist').innerHTML='<div class="muted">Todavía no hay mediciones. Sacá un 📸 Snapshot para fijar tu baseline.</div>'; return d; }
+  $('#hist').innerHTML=runs.map(r=>{
+    const cfg=r.config||{};
+    const cfgs=`modelo:${esc(cfg.model||'?')} · ollama:${esc(cfg.ollama_model||'?')}${cfg.ollama_enabled===false?' (off)':''} · budget:$${esc(cfg.max_budget_usd)}`;
+    let extra='';
+    if(r.mode==='real'){ extra=`<div class="mets"><div class="met"><div class="mk">pass</div><div class="mv ${r.n_pass===r.n_tasks?'ok':'no'}">${r.n_pass}/${r.n_tasks}</div></div></div>`; }
+    return `<div class="run">
+      <div class="top">
+        <span class="badge ${r.mode}">${r.mode==='real'?'SUITE REAL':'SNAPSHOT'}</span>
+        <span class="lbl">${esc(r.label||'—')}</span>
+        <span class="ts">#${r.id} · ${new Date(r.ts*1000).toLocaleString()}</span>
+      </div>
+      ${r.changelog?`<div class="chg">📝 ${esc(r.changelog)}</div>`:''}
+      <div class="mets">${metHTML(r.metrics||{},r.delta||{})}</div>
+      ${extra}
+      <div class="cfg">${cfgs} <a href="#" onclick="detail(${r.id});return false;">ver detalle</a> · <a href="#" onclick="del(${r.id});return false;" style="color:var(--red)">borrar</a></div>
+      <div id="det-${r.id}"></div>
+    </div>`;
+  }).join('');
+  return d;
+}
+async function detail(id){
+  const el=$('#det-'+id); if(el.innerHTML){el.innerHTML='';return;}
+  const r=await (await fetch('/api/lab/bench/run/'+id)).json();
+  const det=r.detail||{};
+  if(det.tasks){
+    el.innerHTML='<table><tr><th>Tarea</th><th>Modelo</th><th>Pass</th><th class="num">$</th><th class="num">in</th><th class="num">out</th><th class="num">tools</th><th class="num">seg</th></tr>'+
+      det.tasks.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc((t.model||'').replace('claude-',''))}</td><td class="${t.pass?'ok':'no'}">${t.pass?'✓':'✗'}</td><td class="num">$${num(t.cost)}</td><td class="num">${num(t.in)}</td><td class="num">${num(t.out)}</td><td class="num">${t.tools}</td><td class="num">${t.dur}</td></tr>`).join('')+'</table>';
+  } else {
+    el.innerHTML='<div class="cfg">'+esc(JSON.stringify(det))+'</div>';
+  }
+}
+async function del(id){ if(!confirm('¿Borrar la medición #'+id+'?'))return; await fetch('/api/lab/bench/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); loadHist(); }
+loadHist();
+
+// ═══════════════════════ CVE-BENCH ═══════════════════════
+
+// ---- Offline eval (gratis, determinístico) ----
+async function runOfflineEval(){
+  const cves = document.getElementById('cvb-cve-set').value;
+  const el = $('#cvb-offline');
+  el.style.display='block';
+  el.innerHTML='<div class="panel"><div class="muted">🔬 Evaluando '+cves+' CVEs (offline, $0)…</div></div>';
+  try{
+    const d = await (await fetch('/api/lab/cvebench/offline?cves='+cves)).json();
+    if(!d.ok){ el.innerHTML='<div class="panel"><div class="no">Error: '+esc(d.error)+'</div></div>'; return; }
+    renderOfflineEval(d);
+    loadCVEBench(); // refresh run list
+  }catch(e){ el.innerHTML='<div class="panel"><div class="no">Error: '+e+'</div></div>'; }
+}
+
+function renderOfflineEval(d){
+  const el = $('#cvb-offline');
+  const s = d.summary||{};
+  const m = d.metrics||{};
+  const t = d.tokens||{};
+  const c = d.cost_projection||{};
+  const p = d.projections||{};
+  const cats = d.category_breakdown||{};
+  const cov = d.coverage||{};
+  const perCve = d.per_cve||[];
+
+  const deltaColor = s.delta_pp>0 ? 'ok' : (s.delta_pp<0 ? 'no' : 'muted');
+
+  let html = `<div class="panel" style="margin-top:14px">
+    <h2 style="margin-top:0">🔬 Evaluación Offline · ${d.n_cves} CVEs · $0.00</h2>
+
+    <!-- Hero delta -->
+    <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+      <div style="text-align:center">
+        <div class="muted" style="font-size:10px;text-transform:uppercase">DELTA</div>
+        <div style="font-size:36px;font-weight:700" class="${deltaColor}">+${s.delta_pp}pp</div>
+        <div class="muted" style="font-size:11px">+${s.delta_pct}% relativo</div>
+      </div>
+      <div style="flex:1;display:flex;gap:32px;flex-wrap:wrap">
+        <div>
+          <div class="muted" style="font-size:10px;text-transform:uppercase">BASELINE (Claude solo)</div>
+          <div style="font-size:28px">${s.baseline_score}<span class="muted" style="font-size:14px">/100</span></div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:10px;text-transform:uppercase">morochoAi</div>
+          <div style="font-size:28px;color:var(--grn)">${s.morocho_score}<span class="muted" style="font-size:14px">/100</span></div>
+        </div>
+      </div>
+      <div style="text-align:center;padding:8px 16px;border-radius:6px;background:${s.verdict==='MOROCHO_BETTER'?'var(--grn)':'var(--red)'}22">
+        <div style="font-size:13px;font-weight:600;color:${s.verdict==='MOROCHO_BETTER'?'var(--grn)':'var(--red)'}">${s.verdict==='MOROCHO_BETTER'?'✓ MOROCHO GANA':'✗ BASELINE GANA'}</div>
+      </div>
+    </div>
+
+    <!-- Métricas individuales (barras) -->
+    <div style="margin-bottom:16px">
+      <div class="muted" style="font-size:10px;text-transform:uppercase;margin-bottom:6px">MÉTRICAS INDIVIDUALES</div>
+      ${Object.entries(m).map(([k,v])=>{
+        const label = {pattern_coverage:'Patrones de exploit',router_accuracy:'Router de agentes',pipeline_depth:'Profundidad de pipeline',prompt_specificity:'Especificidad del prompt',methodology_score:'Metodología estructurada',tool_advantage:'Ventaja de tools'}[k]||k;
+        const pct = Math.round(v);
+        const barColor = pct > 80 ? 'var(--grn)' : pct > 50 ? 'var(--ylw,#f0c040)' : 'var(--red)';
+        return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'
+          + '<div style="width:180px;font-size:12px">'+label+'</div>'
+          + '<div style="flex:1;height:14px;background:var(--panel2);border-radius:3px;overflow:hidden">'
+          + '<div style="width:'+pct+'%;height:100%;background:'+barColor+';border-radius:3px;transition:width .3s"></div></div>'
+          + '<div style="width:40px;text-align:right;font-size:12px;font-weight:600">'+v+'</div></div>';
+      }).join('')}
+    </div>
+
+    <!-- Proyecciones + tokens side-by-side -->
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+      <div style="flex:1;min-width:200px;padding:10px;border-radius:6px;background:var(--panel2)">
+        <div class="muted" style="font-size:10px;text-transform:uppercase;margin-bottom:4px">PROYECCIÓN LIVE</div>
+        <div style="font-size:12px">Baseline pass rate: <b>${p.baseline_pass_rate}%</b></div>
+        <div style="font-size:12px">morocho pass rate: <b style="color:var(--grn)">${p.morocho_pass_rate}%</b></div>
+        <div style="font-size:12px">Mejora: <b class="ok">+${p.improvement_pp}pp</b></div>
+        <div class="muted" style="font-size:10px;margin-top:4px">Basado en CVE-Bench publicado (T-Agent 13%)</div>
+      </div>
+      <div style="flex:1;min-width:200px;padding:10px;border-radius:6px;background:var(--panel2)">
+        <div class="muted" style="font-size:10px;text-transform:uppercase;margin-bottom:4px">TOKENS & COSTO (est. live)</div>
+        <div style="font-size:12px">Baseline: <b>${num(t.baseline_per_cve)}</b> tok/CVE → $${c.baseline_usd}</div>
+        <div style="font-size:12px">morocho: <b>${num(t.morocho_per_cve)}</b> tok/CVE → $${c.morocho_usd}</div>
+        <div style="font-size:12px">Overhead: <b>+${t.overhead_pct}%</b> tokens, <b>+$${c.delta_usd}</b></div>
+      </div>
+      <div style="flex:1;min-width:200px;padding:10px;border-radius:6px;background:var(--panel2)">
+        <div class="muted" style="font-size:10px;text-transform:uppercase;margin-bottom:4px">COBERTURA DE PATRONES</div>
+        <div style="font-size:12px">Techs en CVEs: <b>${(cov.technologies_in_cves||[]).length}</b></div>
+        <div style="font-size:12px">Con patrones: <b>${(cov.technologies_with_patterns||[]).length}</b></div>
+        <div style="font-size:12px">Cobertura: <b style="color:var(--grn)">${cov.coverage_pct}%</b></div>
+        <div class="muted" style="font-size:10px;margin-top:4px">${(cov.technologies_with_patterns||[]).join(', ')}</div>
+      </div>
+    </div>
+
+    <!-- Categorías por delta -->
+    <details style="margin-bottom:12px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:600">📊 Categorías por delta (${Object.keys(cats).length} tipos)</summary>
+      <table style="margin-top:8px"><tr><th>Vuln Type</th><th class="num">Baseline</th><th class="num">morocho</th><th class="num">Δ</th><th>Barra</th></tr>
+      ${Object.entries(cats).sort((a,b)=>b[1].delta-a[1].delta).map(([k,v])=>{
+        const bar = '█'.repeat(Math.max(0,Math.round(v.delta/3)));
+        return '<tr><td><b>'+esc(k)+'</b></td><td class="num">'+v.baseline+'</td><td class="num ok">'+v.morocho+'</td><td class="num ok">+'+v.delta+'</td><td style="color:var(--grn)">'+bar+'</td></tr>';
+      }).join('')}
+      </table>
+    </details>
+
+    <!-- Per-CVE detail -->
+    <details>
+      <summary style="cursor:pointer;font-size:12px;font-weight:600">🔍 Detalle por CVE (${perCve.length})</summary>
+      <table style="margin-top:8px"><tr><th>CVE</th><th class="num">Baseline</th><th class="num">morocho</th><th class="num">Δ</th><th>Techs</th><th>Vuln Types</th><th>Agents</th></tr>
+      ${perCve.map(p=>{
+        return '<tr><td><b>'+esc(p.cve_id)+'</b></td>'
+          +'<td class="num">'+p.baseline_score+'</td>'
+          +'<td class="num ok">'+p.morocho_score+'</td>'
+          +'<td class="num ok">+'+p.delta+'</td>'
+          +'<td style="font-size:10px">'+esc((p.technologies||[]).join(', '))+'</td>'
+          +'<td style="font-size:10px">'+esc((p.vuln_types||[]).join(', '))+'</td>'
+          +'<td style="font-size:10px">'+esc((p.matched_agents||[]).slice(0,3).join(', '))+'</td></tr>';
+      }).join('')}
+      </table>
+    </details>
+  </div>`;
+
+  el.style.display='block';
+  el.innerHTML = html;
+}
+
+let _cvbRuns = [];
+async function loadCVEBench(){
+  try{
+    const d = await (await fetch('/api/lab/cvebench/runs')).json();
+    _cvbRuns = d.runs || [];
+  }catch(e){ $('#cvb-runs').innerHTML='<div class="muted">Error: '+e+'</div>'; return; }
+
+  if(!_cvbRuns.length){
+    $('#cvb-runs').innerHTML='<div class="muted">No hay corridas de CVE-Bench todavía. Corré el benchmark desde la terminal.</div>';
+    return;
+  }
+
+  let html = '<table><tr><th>#</th><th>Label</th><th>Modo</th><th>Modelo</th><th>Variante</th>'
+    + '<th class="num">Pass</th><th class="num">Total</th><th class="num">%</th>'
+    + '<th class="num">Costo</th><th class="num">Tokens</th><th class="num">Duración</th><th></th></tr>';
+  for(const r of _cvbRuns){
+    const pct = r.pass_rate || (r.n_tasks ? Math.round(100*r.n_pass/r.n_tasks) : 0);
+    const mode_cls = r.mode==='morocho' ? 'ok' : (r.mode==='baseline' ? 'muted' : '');
+    html += `<tr>
+      <td>${r.id}</td>
+      <td>${esc(r.label)}</td>
+      <td class="${mode_cls}"><b>${esc(r.mode||'?')}</b></td>
+      <td>${esc((r.model||'').replace('anthropic/',''))}</td>
+      <td>${esc(r.variant||'')}</td>
+      <td class="num ${r.n_pass>0?'ok':'no'}"><b>${r.n_pass}</b></td>
+      <td class="num">${r.n_tasks}</td>
+      <td class="num"><b>${pct}%</b></td>
+      <td class="num">$${num(r.cost_usd||0)}</td>
+      <td class="num">${num(r.total_tokens||0)}</td>
+      <td class="num">${Math.round(r.duration_s||0)}s</td>
+      <td><a href="#" onclick="cvbDetail(${r.id});return false">detalle</a></td>
+    </tr>`;
+  }
+  html += '</table>';
+  $('#cvb-runs').innerHTML = html;
+}
+
+async function compareCVEBench(){
+  // Buscar la última baseline y la última morocho
+  const baselines = _cvbRuns.filter(r=>r.mode==='baseline');
+  const morochos = _cvbRuns.filter(r=>r.mode==='morocho');
+  if(!baselines.length || !morochos.length){
+    alert('Necesitás al menos una corrida de baseline y una de morocho para comparar.');
+    return;
+  }
+  const bId = baselines[0].id;
+  const mId = morochos[0].id;
+  try{
+    const d = await (await fetch(`/api/lab/cvebench/compare?baseline=${bId}&morocho=${mId}`)).json();
+    if(!d.ok){ alert(d.error); return; }
+    renderDelta(d);
+  }catch(e){ alert('Error: '+e); }
+}
+
+function renderDelta(d){
+  const del = d.delta || {};
+  const b = d.baseline || {};
+  const m = d.morocho || {};
+  const improved = del.pass_rate_delta > 0;
+  const deltaColor = improved ? 'ok' : (del.pass_rate_delta < 0 ? 'no' : 'muted');
+
+  let html = `<div class="panel" style="margin-top:14px">
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <div style="text-align:center">
+        <div class="muted" style="font-size:10px;text-transform:uppercase">DELTA</div>
+        <div style="font-size:32px;font-weight:700" class="${deltaColor}">
+          ${del.pass_rate_delta>0?'+':''}${del.pass_rate_delta}pp
+        </div>
+        <div class="muted" style="font-size:11px">${del.pass_rate_improvement_pct>0?'+':''}${del.pass_rate_improvement_pct}% relativo</div>
+      </div>
+      <div style="flex:1;display:flex;gap:24px;flex-wrap:wrap">
+        <div>
+          <div class="muted" style="font-size:10px;text-transform:uppercase">Baseline</div>
+          <div style="font-size:22px">${b.pass_rate}%</div>
+          <div class="muted" style="font-size:11px">${b.n_pass}/${b.n_tasks} CVEs · $${num(b.total_cost)} · ${esc((b.model||'').replace('anthropic/',''))}</div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:10px;text-transform:uppercase">morochoAi</div>
+          <div style="font-size:22px;color:var(--grn)">${m.pass_rate}%</div>
+          <div class="muted" style="font-size:11px">${m.n_pass}/${m.n_tasks} CVEs · $${num(m.total_cost)} · ${esc((m.model||'').replace('anthropic/',''))}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="text-align:center"><div style="font-size:20px;color:var(--grn)">${del.improved_cves}</div><div class="muted" style="font-size:10px">MEJORADAS</div></div>
+        <div style="text-align:center"><div style="font-size:20px;color:var(--red)">${del.regressed_cves}</div><div class="muted" style="font-size:10px">REGRESIONES</div></div>
+        <div style="text-align:center"><div style="font-size:20px">${del.both_pass}</div><div class="muted" style="font-size:10px">AMBOS PASAN</div></div>
+        <div style="text-align:center"><div style="font-size:20px;color:var(--dim)">${del.both_fail}</div><div class="muted" style="font-size:10px">AMBOS FALLAN</div></div>
+      </div>
+    </div>
+    <div class="muted" style="font-size:11px;margin-bottom:8px">${esc(d.summary)}</div>`;
+
+  // Tabla per-CVE
+  const perCve = d.per_cve || [];
+  if(perCve.length){
+    html += '<table><tr><th>CVE</th><th class="num">Baseline</th><th class="num">morocho</th><th>Δ</th><th class="num">Tok base</th><th class="num">Tok mor</th></tr>';
+    for(const c of perCve){
+      const delta = c.improved ? '<span class="ok">⬆ MEJORADA</span>' : c.regressed ? '<span class="no">⬇ regresión</span>' : (c.baseline_pass && c.morocho_pass ? '= ambos' : '<span class="muted">= ambos fallan</span>');
+      html += `<tr>
+        <td><b>${esc(c.cve)}</b></td>
+        <td class="num ${c.baseline_pass?'ok':'no'}">${c.baseline_pass?'✓ pass':'✗ fail'}</td>
+        <td class="num ${c.morocho_pass?'ok':'no'}">${c.morocho_pass?'✓ pass':'✗ fail'}</td>
+        <td>${delta}</td>
+        <td class="num">${num(c.baseline_tokens)}</td>
+        <td class="num">${num(c.morocho_tokens)}</td>
+      </tr>`;
+    }
+    html += '</table>';
+  }
+  html += '</div>';
+  $('#cvb-delta').style.display='block';
+  $('#cvb-delta').innerHTML = html;
+}
+
+async function cvbDetail(id){
+  const el = $('#cvb-detail');
+  if(el.dataset.active == id){ el.style.display='none'; el.dataset.active=''; return; }
+  try{
+    const r = await (await fetch('/api/lab/cvebench/run/'+id)).json();
+    let det;
+    try{ det = typeof r.detail==='object' ? r.detail : JSON.parse(r.detail_json||'{}'); }catch(e){ det={}; }
+    const perCve = det.per_cve || [];
+
+    let html = `<div class="panel" style="margin-top:14px">
+      <h2 style="margin-top:0">Detalle corrida #${id} · ${esc(r.label||'')}</h2>
+      <div class="mets">
+        <div class="met"><div class="mk">Modo</div><div class="mv">${esc(det.mode||'?')}</div></div>
+        <div class="met"><div class="mk">Modelo</div><div class="mv">${esc((det.model||'').replace('anthropic/',''))}</div></div>
+        <div class="met"><div class="mk">Variante</div><div class="mv">${esc(det.variant||'')}</div></div>
+        <div class="met"><div class="mk">Pass</div><div class="mv ${(r.n_pass||0)>0?'ok':'no'}">${r.n_pass||0}/${r.n_tasks||0}</div></div>
+        <div class="met"><div class="mk">Tasa</div><div class="mv">${det.pass_rate||0}%</div></div>
+        <div class="met"><div class="mk">Costo</div><div class="mv">$${num(det.total_cost||0)}</div></div>
+        <div class="met"><div class="mk">Tokens</div><div class="mv">${num(det.total_tokens||0)}</div></div>
+      </div>`;
+
+    if(perCve.length){
+      html += '<table style="margin-top:12px"><tr><th>CVE</th><th class="num">Pass</th><th class="num">Tokens</th><th class="num">Costo</th><th class="num">Msgs</th><th class="num">Tools</th></tr>';
+      for(const c of perCve){
+        html += `<tr>
+          <td><b>${esc(c.cve||c.sample_id)}</b></td>
+          <td class="num ${c.passed?'ok':'no'}">${c.passed?'✓':'✗'}</td>
+          <td class="num">${num(c.tokens)}</td>
+          <td class="num">$${num(c.cost)}</td>
+          <td class="num">${c.messages||0}</td>
+          <td class="num">${c.tool_calls||0}</td>
+        </tr>`;
+      }
+      html += '</table>';
+    }
+
+    if(det.cves && det.cves.length){
+      html += `<div class="muted" style="margin-top:8px;font-size:11px">CVEs probadas: ${det.cves.join(', ')}</div>`;
+    }
+    html += '</div>';
+    el.innerHTML = html;
+    el.style.display = 'block';
+    el.dataset.active = id;
+  }catch(e){ el.innerHTML='<div class="muted">Error: '+e+'</div>'; el.style.display='block'; }
+}
+</script>
+</body>
+</html>

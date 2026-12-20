@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (suite determinista)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar deps (best-effort)
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Config local desde la plantilla
+        run: cp config.example.json config.json
+      - name: Compilar (chequeo de sintaxis del core)
+        run: python -m compileall -q security mcp tools_forge memory roe reporting web
+      - name: Suite de tests (sin servicios externos)
+        run: python scripts/run_tests.py
+
+  security:
+    name: Seguridad (secretos + vulns + SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Escaneo de SECRETOS en el arbol y el historial. Informativo por ahora
+      # (ya verificamos que el repo esta limpio); se puede volver bloqueante.
+      - name: Secret scan (gitleaks)
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Vulnerabilidades conocidas en las dependencias de Python.
+      - name: Vulnerabilidades en dependencias (pip-audit)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+      # SAST: patrones de codigo inseguro (shell=True, yaml.load, etc.).
+      - name: SAST de Python (bandit)
+        continue-on-error: true
+        run: |
+          pip install bandit
+          bandit -q -r . -x '/.git,/scripts' -ll

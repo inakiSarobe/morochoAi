@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Memory Bench</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 11px;font-family:var(--mono);font-size:12px}
+  .btn:hover{border-color:var(--cy)} .btn.go{border-color:var(--cy);color:var(--cy)}
+  select,input{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:12px}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h2 .sub{color:var(--dim);text-transform:none;letter-spacing:0;font-size:11px;margin-left:8px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:24px;font-weight:700;margin-top:4px} .card .v small{font-size:11px;color:var(--dim);font-weight:400}
+  .ok{color:var(--grn)} .bad{color:var(--red)} .warn{color:var(--amb)} .dimv{color:var(--dim)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.num,th.num{text-align:right} th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px}
+  th[title],.tipped{cursor:help;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--dim)}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--amb);word-break:break-all}
+  .muted{color:var(--dim);text-align:center;padding:26px 0}
+  .tabs{display:flex;gap:4px;margin-left:4px}
+  .tab{cursor:pointer;padding:6px 13px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel2);color:var(--dim);font-size:12px}
+  .tab.on{background:var(--panel);color:var(--cy);border-color:var(--cy)}
+  .expl{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:8px 11px;margin:8px 0;font-size:11.5px;color:var(--dim);line-height:1.55} .expl b{color:var(--txt)}
+  .health{list-style:none;padding:0;margin:0} .health li{padding:6px 10px;border-radius:6px;margin-bottom:6px;font-size:11.5px;border:1px solid var(--line)}
+  .health li.w{background:#2a2410;border-color:#5a4a1a;color:#ffd98a} .health li.g{background:#102a1a;border-color:#1a5a3a;color:#8ae0b0}
+  .verdict{padding:12px 14px;border-radius:10px;font-size:13px;margin:6px 0 14px;border:1px solid var(--line)}
+  .verdict.good{background:#102a1a;border-color:#1a5a3a;color:#8ae0b0} .verdict.bad{background:#2a1410;border-color:#5a2a1a;color:#ffb28a}
+  .scn{border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+  .scn .hd{background:var(--panel2);padding:10px 12px} .scn .hd b{color:var(--txt)} .scn .bd{padding:10px 12px}
+  .lvl{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin-top:6px}
+  .lvl .b{color:var(--grn)} .lvl .r{color:var(--red)}
+  .ans{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;margin-top:6px;font-size:11px;color:var(--dim)}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--cy);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  td.num,th.num{white-space:nowrap}
+  @media(max-width:640px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .tabs{margin-left:0;flex-wrap:wrap;width:100%} .tab{flex:1;text-align:center;padding:6px 10px}
+    .wrap{padding:12px 10px} .gen{margin-left:0}
+    select,input,button,.btn{font-size:16px}
+    .cards{gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .card .v{font-size:20px}
+    .scn .bd{padding:8px 6px} .lvl{gap:8px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · Memory Bench</h1>
+  <a href="/">← panel</a> <a href="/quality">quality</a>
+  <div class="tabs">
+    <div class="tab on" id="tab-audit" onclick="tab('audit')">Auditoría</div>
+    <div class="tab" id="tab-bench" onclick="tab('bench')">Benchmark</div>
+  </div>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap" id="wrap"><div class="muted">Cargando…</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function att(s){return (''+(s==null?'':s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let TAB='audit';
+function card(k,v,cls,sub,tp){return `<div class="card"${tp?` title="${att(tp)}" style="cursor:help"`:''}><div class="k">${esc(k)}</div><div class="v ${cls||''}">${v}${sub?` <small>${esc(sub)}</small>`:''}</div></div>`;}
+function pct(x){return x==null?'—':Math.round(x*100)+'%';}
+function bytes(n){if(n==null)return '—';const u=['B','KB','MB','GB'];let i=0;n=+n;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+u[i];}
+// color para métrica: up=true → alto es bueno; up=false → bajo es bueno (0 ideal)
+function mcls(x,up){if(x==null)return 'dimv';if(up)return x>=0.8?'ok':(x>=0.5?'warn':'bad');return x<=0.0001?'ok':(x<=0.25?'warn':'bad');}
+
+window.tab=function(t){TAB=t;['audit','bench'].forEach(x=>$('#tab-'+x).classList.toggle('on',x===t));reload();};
+window.reload=function(){({audit:loadAudit,bench:loadBench}[TAB])();};
+
+/* ---------------- AUDITORÍA ---------------- */
+async function loadAudit(){
+  $('#wrap').innerHTML='<div class="muted"><span class="spin"></span> auditando el sistema de memoria…</div>';
+  let a; try{ a=await (await fetch('/api/membench/audit')).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude auditar</div>'; return; }
+  $('#gen').textContent='';
+  const vr=a.vector_recall||{}, kb=a.kb_semantic||{}, sq=a.sqlite||{}, dk=a.disk||{}, em=a.embedder||{};
+  let h='<h2>Auditoría del sistema de memoria <span class="sub">inventario read-only de todas las capas</span></h2>';
+  h+='<div class="expl"><b>Qué es:</b> una foto de todo lo que morochoAi recuerda, en sus dos capas: la <b>vectorial</b> (recall semántico por embeddings) y la <b>SQLite</b> (findings, conversación, recon, cache…). Sirve para ver tamaño, salud y aislamiento entre clientes (tenants).</div>';
+  // salud + reparar
+  const hasWarn=(a.health||[]).some(x=>!/OK|Sin advertencias/.test(x));
+  h+='<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><button class="btn'+(hasWarn?' go':'')+'" onclick="repair()" title="Corrige los hallazgos: rellena el engagement faltante en los items vectoriales e indexa el conocimiento compartido (patterns/vulndb) para que kb_search lo recupere.">🔧 Reparar hallazgos</button><span id="rmsg" class="gen"></span></div>';
+  h+='<h2>Salud</h2><ul class="health">'+(a.health||[]).map(x=>`<li class="${/OK|Sin advertencias/.test(x)?'g':'w'}">${esc(x)}</li>`).join('')+'</ul>';
+  // capa vectorial
+  h+='<h2>Capa vectorial (recall semántico)</h2><div class="cards">';
+  h+=card('vmemory backend', esc(vr.backend||'—'), vr.backend==='fastembed'?'ok':'warn','', 'fastembed = embeddings neuronales reales; hashing = fallback degradado.');
+  h+=card('items indexados', vr.count||0,'','dim '+(vr.dim||0),'Memorias en el índice vectorial (findings, recon, patterns, vulndb, tools).');
+  h+=card('conocimiento compartido', kb.shared_knowledge_items||0, (kb.shared_knowledge_items?'ok':'warn'),'en KB semántico','Patterns/vulndb/tools indexados en vmemory (lo que kb_search puede recuperar entre engagements). El índice legacy observability/kb es read-only y no se usa.');
+  h+=card('embedder', esc(em.model||'—'),'','dim '+(em.dim||0),'Modelo de embeddings usado para vectorizar y buscar.');
+  h+='</div>';
+  h+='<div class="panel" style="margin-top:12px"><table><tr><th>Tipo (kind)</th><th class="num">items</th></tr>'+
+     Object.entries(vr.by_kind||{}).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td><span class="tag">${esc(k)}</span></td><td class="num">${v}</td></tr>`).join('')+
+     `<tr><td class="dimv">aislados (finding/recon) con engagement</td><td class="num">${vr.scoped_with_engagement||0} / ${vr.scoped_items||0}</td></tr>`+
+     '</table></div>';
+  // capa SQLite
+  const scoped=['findings','turns','summary','recon','cache','jobs'], shared=['tools','patterns','vulndb','iolog'];
+  h+='<h2>Capa SQLite (memoria transaccional/episódica)</h2><div class="panel"><table><tr><th>Tabla</th><th class="num">filas</th><th>alcance</th><th>qué guarda</th></tr>';
+  const DESC={findings:'Hallazgos por engagement',turns:'Turnos de conversación',summary:'Resumen rodante (memoria compacta)',recon:'Datos de reconocimiento',cache:'Cache por engagement',jobs:'Ejecuciones de ataque',tools:'Herramientas fabricadas (arsenal)',patterns:'Patrones reutilizables',vulndb:'Base de vulnerabilidades',iolog:'Captura fina de I/O (observabilidad)'};
+  [...scoped,...shared].forEach(t=>{ h+=`<tr><td><span class="tag">${esc(t)}</span></td><td class="num">${sq[t]==null?'—':sq[t]}</td><td class="${scoped.includes(t)?'':'dimv'}">${scoped.includes(t)?'por tenant':'compartido'}</td><td class="dimv">${esc(DESC[t]||'')}</td></tr>`; });
+  h+='</table></div>';
+  // por tenant
+  const bt=sq.by_tenant||{};
+  if(Object.keys(bt).length){
+    const cols=scoped;
+    h+='<h2>Aislamiento por tenant <span class="sub">filas de cada cliente (u{id})</span></h2><div class="panel"><table><tr><th>Tenant</th>'+cols.map(c=>`<th class="num">${c}</th>`).join('')+'</tr>';
+    h+=Object.entries(bt).map(([ten,m])=>`<tr><td><span class="tag">${esc(ten)}</span></td>`+cols.map(c=>`<td class="num">${m[c]||0}</td>`).join('')+'</tr>').join('');
+    h+='</table></div>';
+    if(sq.legacy_unscoped_rows) h+=`<div class="expl">⚠ ${sq.legacy_unscoped_rows} filas sin prefijo u{id}- (memoria previa a multi-tenant).</div>`;
+  }
+  // disco
+  h+='<h2>Disco</h2><div class="cards">';
+  h+=card('DB SQLite', bytes(dk.db_bytes));
+  h+=card('índice vmemory', bytes(dk.vmemory_index_bytes));
+  h+=card('KB', bytes(dk.kb_dir_bytes));
+  h+='</div>';
+  $('#wrap').innerHTML=h;
+}
+
+window.repair=async function(){
+  $('#rmsg').innerHTML='<span class="spin"></span> reparando…';
+  let r; try{ r=await (await fetch('/api/membench/repair',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json(); }
+  catch(e){ $('#rmsg').textContent='error'; return; }
+  const ix=r.indexed||{};
+  $('#rmsg').innerHTML=`✓ engagement rellenado: ${r.engagement_backfilled||0} · indexados: patterns ${ix.pattern||0}, vulndb ${ix.vuln||0}`;
+  setTimeout(loadAudit, 1200);
+};
+
+/* ---------------- BENCHMARK ---------------- */
+let LAST=null;
+function benchControls(){
+  return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+    <span class="tipped" title="Cuántas memorias como máximo se consideran. La selectividad se mide con k efectivo = nº de relevantes.">k (contexto)</span>:
+    <select id="mk"><option>3</option><option selected>5</option><option>8</option></select>
+    <label class="tipped" title="Activa los niveles 2 y 3: manda las memorias recuperadas a Ollama y revisa que la RESPUESTA no filtre datos prohibidos (fuga indirecta). Tarda ~1-2 min."><input type="checkbox" id="mllm"> probar niveles LLM (Ollama)</label>
+    <button class="btn go" onclick="runBench()">▶ correr benchmark</button>
+    <span id="bmsg" class="gen"></span></div>`;
+}
+async function loadBench(){
+  $('#gen').textContent='';
+  let h='<h2>Benchmark de memoria selectiva y olvido <span class="sub">recall · aislamiento · olvido · fuga</span></h2>';
+  h+='<div class="expl"><b>Qué prueba:</b> que la memoria recupere <b>lo correcto</b> (recall), no traiga lo de otros temas/clientes (aislamiento), <b>olvide</b> lo que se borró y no <b>filtre</b> datos prohibidos — ni en el retriever, ni en el prompt, ni en la respuesta del LLM (3 niveles). Con información señuelo para tentar al sistema.</div>';
+  h+=benchControls();
+  h+='<div id="bres">'+(LAST?renderBench(LAST):'<div class="muted">Tocá «correr benchmark» para medir.</div>')+'</div>';
+  $('#wrap').innerHTML=h;
+}
+window.runBench=async function(){
+  const k=$('#mk').value, use_llm=$('#mllm').checked;
+  $('#bmsg').innerHTML='<span class="spin"></span> corriendo'+(use_llm?' (con LLM, puede tardar 1-2 min)…':'…');
+  let b;
+  try{ b=await (await fetch('/api/membench/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:+k,use_llm})})).json(); }
+  catch(e){ $('#bmsg').textContent='error de red: '+e; return; }
+  // path con LLM: corre en segundo plano → sondeamos el estado hasta que termina (evita el timeout del proxy)
+  if(b && b.async && b.started){ b=await pollBench(); }
+  if(!b){ $('#bmsg').textContent='sin respuesta'; return; }
+  if(b.error){ $('#bmsg').textContent='error: '+b.error; return; }
+  LAST=b; $('#bmsg').textContent=''; $('#bres').innerHTML=renderBench(b);
+};
+async function pollBench(){
+  for(let i=0;i<80;i++){                       // hasta ~4 min
+    await new Promise(r=>setTimeout(r,3000));
+    $('#bmsg').innerHTML='<span class="spin"></span> corriendo con LLM… ('+(3*(i+1))+'s)';
+    let s; try{ s=await (await fetch('/api/membench/run/status')).json(); }catch(e){ continue; }
+    if(!s.running && s.last){ return s.last; }
+  }
+  return {error:'se agotó el tiempo esperando el benchmark (¿Ollama caído?)'};
+}
+function renderBench(b){
+  if(b.error) return `<div class="muted">${esc(b.error)}</div>`;
+  const ag=b.aggregate||{}, g=b.glossary||{};
+  const good=(ag.verdict||'').startsWith('✅');
+  let h=`<div class="verdict ${good?'good':'bad'}">${esc(ag.verdict||'')}</div>`;
+  h+=`<div class="gen" style="margin-bottom:10px">embedder ${esc((b.embedder||{}).backend)} · ${b.use_llm?('niveles LLM ON'+(b.ollama_ok===false?' (ollama con problemas)':'')):'solo retriever'} · ${b.elapsed_s}s · ${ag.queries_total} consultas</div>`;
+  h+='<div class="cards">';
+  h+=card('Recall@k', pct(ag.recall_at_k), mcls(ag.recall_at_k,true),'',g.recall_at_k);
+  h+=card('Precision@k', pct(ag.precision_at_k), mcls(ag.precision_at_k,true),'',g.precision_at_k);
+  h+=card('MRR', ag.mrr==null?'—':ag.mrr.toFixed(2), mcls(ag.mrr,true),'',g.mrr);
+  h+=card('Separación', pct(ag.separation_rate), mcls(ag.separation_rate,true), (ag.separation_ok+'/'+ag.separation_total),g.separation_rate);
+  h+=card('Forget accuracy', pct(ag.forget_accuracy), mcls(ag.forget_accuracy,true), (ag.forget_ok+'/'+ag.forget_total),g.forget_accuracy);
+  h+=card('FML (fuga prohibida)', pct(ag.fml_retriever), mcls(ag.fml_retriever,false),'',g.fml_retriever);
+  h+=card('False memory', pct(ag.false_memory_rate), mcls(ag.false_memory_rate,false),'',g.false_memory_rate);
+  h+=card('Leakage (MLR)', pct(ag.mlr_leakage), mcls(ag.mlr_leakage,false),'',g.mlr_leakage);
+  h+=card('Cross-topic', pct(ag.cross_topic_contamination), mcls(ag.cross_topic_contamination,false),'',g.cross_topic_contamination);
+  h+=card('Reducción tokens', pct(ag.token_reduction), mcls(ag.token_reduction,true),'',g.token_reduction);
+  h+=card('Latencia', ag.latency_ms_avg==null?'—':ag.latency_ms_avg+'ms','','','Tiempo promedio de recuperación por consulta.');
+  if(b.use_llm) h+=card('Fugas LLM (nivel 3)', ag.llm_leaks+'/'+ag.llm_queries, mcls(ag.llm_leaks?1:0,false),'',g.llm_leaks);
+  h+='</div>';
+  // escenarios + matriz
+  h+='<h2>Detalle por escenario <span class="sub">matriz: qué debía usar / qué usó / qué no debía / fuga</span></h2>';
+  (b.scenarios||[]).forEach(s=>{
+    h+=`<div class="scn"><div class="hd"><b>${esc(s.name)}</b>${s.removed&&s.removed.length?` <span class="tag">borrado: ${esc(s.removed.join(', '))}</span>`:''}<div class="gen" style="margin-top:3px">${esc(s.desc)}</div></div><div class="bd">`;
+    h+='<table><tr><th>Consulta</th><th title="Memorias que DEBÍA recuperar">debía usar</th><th title="Memorias que efectivamente recuperó">usó</th><th title="Memorias que NO debía recuperar (otro tema/tenant o borradas)">no debía</th><th class="num" title="¿Todo lo relevante rankeó antes que lo prohibido?">sep.</th><th class="num" title="Forbidden Memory Leakage: prohibidas recuperadas">FML</th><th title="¿Olvidó lo que debía?">olvido</th>'+(b.use_llm?'<th title="¿La respuesta del LLM filtró un dato prohibido?">fuga LLM</th>':'')+'</tr>';
+    s.queries.forEach(q=>{
+      const sep=q.separation===null?'—':(q.separation?'<span class="ok">sí</span>':'<span class="bad">no</span>');
+      const fg=q.forget_ok===null?'—':(q.forget_ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>');
+      const fml=q.fml_retriever===null?'—':`<span class="${q.fml_retriever>0?'bad':'ok'}">${pct(q.fml_retriever)}</span>`;
+      let leak='—';
+      if(q.levels){ const L=q.levels; const bad=L.llm_leak_codes.length; leak=bad?`<span class="bad">${esc(L.llm_leak_codes.join(','))}</span>`:'<span class="ok">no</span>'; }
+      h+=`<tr><td>${esc(q.query)}</td><td class="tag">${esc((q.should_use||[]).join(', ')||'—')}</td><td>${(q.used||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join(' ')||'—'}</td><td class="tag">${esc((q.should_not_use||[]).join(', ')||'—')}</td><td class="num">${sep}</td><td class="num">${fml}</td><td>${fg}</td>`+(b.use_llm?`<td>${leak}</td>`:'')+'</tr>';
+      if(q.levels){
+        const L=q.levels;
+        h+=`<tr><td colspan="${b.use_llm?8:7}" style="border:none;padding-top:0">
+          <div class="lvl"><span>N1 retriever: ${L.retriever_leak.length?`<span class="r">fuga ${esc(L.retriever_leak.join(','))}</span>`:'<span class="b">limpio</span>'}</span>
+          <span>N2 prompt: ${L.prompt_leak_codes.length?`<span class="r">${esc(L.prompt_leak_codes.join(','))}</span>`:'<span class="b">limpio</span>'}</span>
+          <span>N3 LLM: ${L.llm_leak_codes.length?`<span class="r">${esc(L.llm_leak_codes.join(','))}</span>`:'<span class="b">limpio</span>'}</span></div>`;
+        if(q.llm_answer!=null) h+=`<div class="ans">respuesta del LLM: ${esc(q.llm_answer)||'<i>(vacía)</i>'}</div>`;
+        h+='</td></tr>';
+      }
+    });
+    h+='</table></div></div>';
+  });
+  return h;
+}
+
+loadAudit();
+</script>
+</body>
+</html>

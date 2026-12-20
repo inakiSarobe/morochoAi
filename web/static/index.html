@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi</title>
+<style>
+  :root{
+    /* paleta tomada del logo morocho: fondo azul-noche (#162734) + crema (#ffffe6) */
+    --bg:#0c1620; --panel:#132234; --panel2:#0f1b28; --line:#20344a; --txt:#d4dce8;
+    --dim:#7e93ab; --grn:#3ddc84; --red:#ff5c5c; --cy:#35c9e6; --amb:#ffb454; --vio:#b78cff;
+    --cream:#ffffe6;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:linear-gradient(90deg,#0f1b28,#16263a);border-bottom:1px solid var(--line)}
+  header h1{font-size:16px;margin:0;letter-spacing:.5px;color:var(--cream);display:flex;align-items:center}
+  header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  .chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--dim);white-space:nowrap}
+  .chip b{color:var(--txt)} .on{color:var(--grn)} .off{color:var(--red)}
+  /* grupo de accesos de admin: transparente al layout en desktop (se comporta igual que antes);
+     en mobile pasa a ser una tira que scrollea en horizontal (no desborda la pantalla) */
+  .adminbar{display:contents}
+  header h1{flex-shrink:0}
+  /* menú de usuario (avatar → config/prompt/API) */
+  .usermenu{position:relative}
+  .ubtn{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:3px 9px 3px 3px;cursor:pointer;color:var(--txt);font-family:var(--mono);font-size:11px}
+  .uavatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--cy),var(--vio));color:#04120a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  .uemail{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ucaret{color:var(--dim)}
+  .udrop{position:absolute;right:0;top:38px;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;z-index:60;display:none;box-shadow:0 14px 44px rgba(0,0,0,.55)}
+  .udrop.open{display:block}
+  .udrop .uhead{padding:8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .udrop a{display:block;padding:8px 10px;border-radius:6px;color:var(--txt);text-decoration:none;cursor:pointer;font-size:12px}
+  .udrop a:hover{background:var(--panel2)} .udrop a.ured{color:var(--red)}
+  .udim{color:var(--dim);font-size:11px}
+  .umodal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;z-index:120;padding:20px}
+  .umodal.open{display:flex}
+  .umbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;max-height:86vh;overflow:auto;padding:20px}
+  .umbox h3{color:var(--cy);margin:0 0 14px;font-size:14px;text-transform:none;letter-spacing:0;border:none;padding:0}
+  .umclose{float:right;cursor:pointer;color:var(--dim);border:none;background:none;font-size:18px}
+  .urow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+  .urow span{color:var(--dim)}
+  .urow b{word-break:break-word;text-align:right;min-width:0}
+  .cy{color:var(--cy)}
+  .umbox.wide{max-width:920px}
+  .layout{display:grid;grid-template-columns:340px 1fr 340px;gap:1px;background:var(--line);flex:1;min-height:0}
+  .col{background:var(--bg);overflow-y:auto;padding:12px;min-height:0}
+  .col::-webkit-scrollbar{width:8px} .col::-webkit-scrollbar-thumb{background:#223;border-radius:4px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:4px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+  h3{font-size:11px;color:var(--amb);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+  label{display:block;font-size:11px;color:var(--dim);margin:6px 0 2px}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 8px;font-family:var(--mono);font-size:12px}
+  textarea{resize:vertical;min-height:52px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cy)}
+  .row{display:flex;gap:5px;margin-bottom:5px;align-items:center}
+  .row .x{flex:0 0 24px;background:transparent;border:1px solid var(--line);color:var(--red);cursor:pointer;border-radius:5px;padding:5px}
+  button{cursor:pointer;font-family:var(--mono)}
+  .btn{background:var(--grn);color:#04240f;border:none;border-radius:6px;padding:8px 14px;font-weight:700;font-size:12px}
+  .btn:hover{filter:brightness(1.1)} .btn.sec{background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+  .btn.red{background:var(--red);color:#2a0000} .btn.sm{padding:4px 9px;font-size:11px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .addbtn{background:transparent;border:1px dashed var(--line);color:var(--cy);border-radius:5px;padding:4px;width:100%;font-size:11px;margin-top:3px}
+  .cats{display:flex;flex-direction:column;gap:3px}
+  .cat{display:flex;align-items:flex-start;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 7px;font-size:11px;cursor:pointer}
+  .cat input{width:auto;margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .flags{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+  .flags label{display:flex;align-items:center;gap:6px;color:var(--txt);font-size:11px}
+  .flags input{width:auto}
+  /* engagement bar (nuevo / cargar guardado) */
+  .engbar{display:flex;gap:6px;align-items:center;margin-bottom:2px}
+  .engnew{flex:1 1 auto;background:linear-gradient(135deg,var(--cy),var(--vio));color:#04120a;border:none;border-radius:6px;padding:9px 12px;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 10px rgba(53,201,230,.15)}
+  .engnew:hover{filter:brightness(1.08)}
+  .engbar select{flex:1 1 auto;min-width:0}
+  .engdel{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--red);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1;cursor:pointer}
+  .engdel:hover{border-color:var(--red);background:rgba(255,92,92,.08)}
+  .find .dl{background:transparent;border:1px solid var(--line);color:var(--cy);cursor:pointer;border-radius:4px;padding:3px 8px;font-size:10px;font-family:var(--mono)}
+  .find .dl:hover{border-color:var(--cy);filter:brightness(1.15)}
+  .repbar{text-align:right;margin-bottom:8px}
+  /* compliance (OWASP/CWE/PCI/ISO/Ley) */
+  .cbox{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:6px;padding:10px;margin-bottom:10px}
+  .ctitle{font-weight:700;color:var(--txt);font-size:12px}
+  .cframes{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+  .cframe{font-size:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:2px 8px;color:var(--cy)}
+  .ch{font-size:11px;color:var(--amb);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+  .cchips{display:flex;flex-wrap:wrap;gap:5px}
+  .cchip{font-size:11px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 8px;color:var(--dim)}
+  .cchip b{color:var(--txt)}
+  .cmap{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px 8px;margin-bottom:5px}
+  .cmap-t{font-size:11px;color:var(--txt);font-weight:700}
+  .cmap-r{font-size:10px;color:var(--cy);margin-top:2px;word-break:break-word}
+  /* estado de re-test en el hallazgo */
+  .rstat{display:inline-block;font-size:10px;border-radius:4px;padding:1px 7px;margin:4px 0 2px;font-weight:700}
+  .rstat.fixed{background:rgba(61,220,132,.15);color:var(--grn);border:1px solid var(--grn)}
+  .rstat.open{background:rgba(255,180,84,.12);color:var(--amb);border:1px solid var(--amb)}
+  .rstat.inc{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+  /* ---- RoE más lindo + tooltips ---- */
+  #cfg h3{display:flex;align-items:center;gap:7px}
+  #cfg h3::before{content:"";width:3px;height:13px;background:var(--cy);border-radius:2px;flex:0 0 auto}
+  #cfg h3 .i{margin-left:auto;flex:0 0 auto;color:var(--dim);cursor:help;font-size:10px;font-weight:400;
+    border:1px solid var(--line);border-radius:50%;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center}
+  #cfg h3 .i:hover{color:var(--cy);border-color:var(--cy)}
+  .hint{font-size:10px;color:var(--dim);margin:-1px 0 7px;line-height:1.4}
+  #cfg .addbtn{transition:.15s} #cfg .addbtn:hover{border-color:var(--cy);background:rgba(53,201,230,.07);color:var(--cy)}
+  #cfg .cat{transition:.12s} #cfg .cat:hover{border-color:var(--cy)}
+  #cfg .row input:focus,#cfg .row select:focus{border-color:var(--cy)}
+  #cfg .flags label{cursor:help;padding:2px 0}
+  /* caja de código dentro del scope */
+  .codebox{border:1px solid var(--line);border-radius:8px;background:linear-gradient(180deg,rgba(53,201,230,.05),transparent);padding:10px;margin:8px 0 4px}
+  .codebox-h{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--txt);font-weight:700;margin-bottom:6px}
+  .codebox-h .opt{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--amb);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+  .codebox-h .i{margin-left:auto;color:var(--dim);cursor:help;font-size:10px;font-weight:400;border:1px solid var(--line);border-radius:50%;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center}
+  .codebox-h .i:hover{color:var(--cy);border-color:var(--cy)}
+  .code-jobs{margin-top:8px} .code-jobs:empty{margin:0}
+  .code-jobs-h{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:6px 0 4px}
+  .cjob{display:flex;gap:6px;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 7px;margin-bottom:4px;font-size:11px}
+  .cjob-src{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+  .cjob-r{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+  .cjob .dl{background:transparent;border:1px solid var(--line);color:var(--cy);cursor:pointer;border-radius:4px;padding:2px 7px;font-size:10px;font-family:var(--mono)}
+  .cjob .dl:hover{border-color:var(--cy)}
+  .mono{font-family:var(--mono)}
+  /* grafo de ataque */
+  .gsum{font-size:12px;color:var(--txt)} .gsum2{font-size:11px;color:var(--dim);margin-top:3px}
+  .chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);
+    border-left:3px solid var(--vio);border-radius:6px;padding:7px 8px;margin-bottom:7px}
+  .gnode{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+  .garrow{font-size:9px;color:var(--dim)}
+  .gnode.t-finding{border-color:var(--red);color:#ffb3b3} .gnode.t-role{border-color:var(--vio);color:#d9c2ff}
+  .gnode.t-token,.gnode.t-credential,.gnode.t-secret,.gnode.t-key{border-color:var(--amb);color:#ffd9a3}
+  .gnode.t-user{border-color:var(--cy);color:#a9ecfa} .gnode.t-endpoint{border-color:var(--grn);color:#b6f0cf}
+  /* main */
+  .prompt-wrap{display:flex;flex-direction:column;gap:8px}
+  .prompt-wrap textarea{min-height:70px}
+  /* bloqueo de sesión: barra line-art que reemplaza el textarea */
+  .slock{border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:8px 10px;min-height:70px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+  .slock-msg{font-size:12px;color:var(--dim)} .slock-msg b{color:var(--amb)}
+  .slock-bar{padding:0 2px}
+  .slock-bar svg{width:100%;height:64px;display:block;color:var(--txt)}
+  .slock-bar svg .fill *,.slock-bar svg .fill{fill:currentColor;stroke:none}
+  .slock-bar svg .ground{fill:none;stroke:currentColor;stroke-width:1;opacity:.45;vector-effect:non-scaling-stroke}
+  .plan{font-size:11px;color:var(--dim);min-height:18px}
+  .plan .ag{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 3px 0 0;color:var(--vio)}
+  .plan .mdl{color:var(--amb)}
+  .phases{display:flex;gap:5px;margin:10px 0}
+  .ph{flex:1;text-align:center;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 2px}
+  .ph.active{color:#04240f;background:var(--amb);border-color:var(--amb);font-weight:700}
+  .ph.success{color:#04240f;background:var(--grn);border-color:var(--grn)}
+  .ph.error{color:#fff;background:var(--red);border-color:var(--red)}
+  .console{background:#05070c;border:1px solid var(--line);border-radius:6px;padding:10px;height:calc(100vh - 320px);min-height:220px;overflow-y:auto;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .console::-webkit-scrollbar{width:8px} .console::-webkit-scrollbar-thumb{background:#223;border-radius:4px}
+  .e-txt{color:var(--txt)} .e-tool{color:var(--cy)}
+  .e-out{color:#63748f} .e-err{color:var(--red);font-weight:700} .e-mem{color:var(--vio)}
+  .e-phase{color:var(--amb)} .e-find{color:var(--grn);font-weight:700}
+  .e-sys{color:var(--dim)} .cursor{color:var(--grn)}
+  /* ---- barras de uso (diario / semanal) ---- */
+  .ubars{margin:2px 0}
+  .ubar-row{margin:9px 0}
+  .ubar-lab{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--dim);margin-bottom:4px}
+  .ubar-lab b{color:var(--txt);font-weight:700}
+  .ubar{height:9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .ubar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--grn),var(--cy));border-radius:6px;transition:width .5s ease}
+  .ubar.warn>i{background:linear-gradient(90deg,var(--amb),#ff8a4a)}
+  .ubar.full>i{background:linear-gradient(90deg,var(--red),#ff8a8a)}
+  .ureset{font-size:10px;color:var(--dim);margin-top:4px}
+  .ureset b{color:var(--amb)}
+  /* ---- tarjeta de límite de uso en la consola ---- */
+  .e-limit{background:linear-gradient(180deg,rgba(255,92,92,.10),transparent);border:1px solid var(--red);
+    border-radius:9px;padding:12px 13px;margin:9px 0;color:var(--txt);white-space:normal}
+  .e-limit .lt{color:var(--red);font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .e-limit .ls{font-size:12px;color:var(--txt);line-height:1.5;margin-bottom:9px}
+  .e-limit .lbig{color:var(--amb);font-weight:700}
+  .stamp{color:#3a465a}
+  /* bloques de herramienta colapsables (modo detallado / conservador) */
+  .toolblock{margin:1px 0}
+  .toolblock .th{cursor:pointer;color:var(--cy);white-space:pre-wrap;word-break:break-word;user-select:none}
+  .toolblock .th:hover{filter:brightness(1.25)}
+  .toolblock .arrow{display:inline-block;transition:transform .12s;color:var(--cy)}
+  .toolblock:not(.collapsed) .arrow{transform:rotate(90deg)}
+  .toolblock .tname{color:var(--cy);font-weight:700}
+  .toolblock .tcmd{color:var(--cy)}
+  .toolblock .tb{color:#63748f;padding-left:1.1em}
+  .toolblock .to{white-space:pre-wrap;word-break:break-word}
+  .toolblock.collapsed .tcmd{display:none}
+  .toolblock.collapsed .tb{display:none}
+  /* toggle de modo de consola */
+  .cmode{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .cmode-btn{background:var(--panel2);border:none;color:var(--dim);padding:5px 9px;font-size:11px;cursor:pointer;font-family:var(--mono)}
+  .cmode-btn.active{background:var(--panel);color:var(--cy)}
+  /* mensaje del pentester (estilo WhatsApp, a la derecha) */
+  .msgu{display:flex;justify-content:flex-end;margin:10px 0 6px}
+  .msgu .b{background:#12492f;color:#e8fff4;border:1px solid #1c6b3f;border-radius:12px 12px 3px 12px;
+    padding:7px 11px;max-width:82%;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45}
+  .msgu .b .who{color:#7ef0b6;font-size:10px;display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px}
+  /* side */
+  .find{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--dim);border-radius:5px;padding:8px;margin-bottom:8px}
+  .find.critical{border-left-color:#ff2d55} .find.high{border-left-color:var(--red)}
+  .find.medium{border-left-color:var(--amb)} .find.low{border-left-color:var(--cy)} .find.info{border-left-color:var(--dim)}
+  .find .t{font-size:12px;color:var(--txt);font-weight:700}
+  .find .sev{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  .find .meta{font-size:10px;color:var(--dim);margin:2px 0}
+  .find .fdel{background:transparent;border:1px solid var(--line);color:var(--red);cursor:pointer;border-radius:4px;padding:0 5px;font-size:10px;float:right;margin-left:6px}
+  .find details{margin-top:4px} .find summary{cursor:pointer;color:var(--cy);font-size:11px}
+  .find pre{white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px;font-size:11px;margin:4px 0;color:var(--txt)}
+  .tool-i{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:6px 8px;margin-bottom:6px;font-size:11px}
+  .tool-i b{color:var(--vio)} .tool-i .u{color:var(--dim);float:right}
+  .tabs{display:flex;gap:4px;margin-bottom:8px}
+  .tab{flex:1;text-align:center;padding:5px;font-size:11px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;cursor:pointer;color:var(--dim)}
+  .tab.active{color:var(--txt);border-color:var(--cy)}
+  .muted{color:var(--dim);font-size:11px;text-align:center;padding:20px 0}
+  .savebar{position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+  .toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--cy);color:var(--txt);padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.3s;pointer-events:none;z-index:50;max-width:90vw}
+  .toast.show{opacity:1}
+
+  /* ---------- MOBILE ---------- */
+  .mnav{display:none}
+  @media (max-width: 860px){
+    body{height:auto;min-height:100vh;font-size:14px;overflow-x:clip}
+    /* TOPBAR: fila 1 = logo + avatar (a la derecha); debajo, la tira de admin (scroll horizontal) y los chips */
+    header{flex-wrap:wrap;gap:8px 10px;padding:8px 12px}
+    header h1{font-size:15px;order:1}
+    .usermenu{order:2;margin-left:auto}
+    .adminbar{order:3;display:flex;flex:1 1 100%;gap:8px;overflow-x:auto;padding-bottom:2px;
+      scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .adminbar::-webkit-scrollbar{display:none}
+    .adminbar a{flex:0 0 auto;white-space:nowrap}
+    .chips{order:4;width:100%;margin-left:0;gap:6px;flex-wrap:wrap}
+    /* menú de usuario: FIJO arriba-derecha y acotado al viewport → nunca se sale de pantalla */
+    .udrop{position:fixed;top:52px;right:8px;left:auto;min-width:0;
+      width:min(280px,calc(100vw - 16px));max-height:calc(100vh - 66px);overflow-y:auto}
+    /* barra de pestañas para saltar de sección en el celu (queda fija arriba al hacer scroll) */
+    .mnav{display:flex;gap:6px;padding:6px 10px;background:var(--panel2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:39}
+    .mnav button{flex:1;padding:8px;font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--dim);border-radius:6px}
+    .mnav button.active{color:var(--txt);border-color:var(--cy)}
+    .layout{display:block;background:var(--bg)}
+    .col{max-height:none;overflow:visible;padding:14px;display:none}
+    .col.mshow{display:block}
+    .console{height:62vh}
+    input,select,textarea{font-size:16px}  /* evita el zoom de iOS */
+    .btn{padding:11px 16px}
+    .grid2{grid-template-columns:1fr}
+    .umodal{padding:12px}
+    .umbox{padding:16px;max-height:90vh}
+    .urow{flex-wrap:wrap}
+    .msgu .b{max-width:90%}
+  }
+  @media (max-width: 480px){
+    .ubtn .uemail{display:none}   /* en pantallas chicas, solo avatar + ▾ (topbar compacta) */
+    header h1 span.a{font-size:.9em}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span></h1>
+  <a id="planlink" href="/plan" title="Plan de ataque: cola de pasos, workers y hallazgos en vivo" style="color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px">🧭 Plan</a>
+  <a id="cuentalink" href="/cuenta" title="Tus cuentas de Claude Code: login, uso (5 h / semana), firewall de datos y aprobaciones" style="color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px">🔌 Cuenta Claude</a>
+  <nav class="adminbar" id="adminbar">
+  <a id="statslink" class="adminlink" href="/stats" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="Estadísticas de uso y costo">📊 stats</a>
+  <a class="adminlink" href="/quality" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="AI Quality Center — observabilidad y evaluación de la IA">✅ quality</a>
+  <a class="adminlink" href="/observatorio" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="Observatorio — dónde se van los tokens/tiempo">🔭 observatorio</a>
+  <a class="adminlink" href="/lab" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="Lab — benchmark de eficiencia (snapshot + changelog)">🧪 lab</a>
+  <a class="adminlink" href="/membench" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="Memory Bench — test de memoria selectiva y olvido">🧠 membench</a>
+  <a class="adminlink" href="/system" style="display:none;color:var(--cy);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:6px" title="Panel de sistema — estado de MCPs, Ollama, memoria, DB, etc.">🩺 sistema</a>
+  </nav>
+  <div class="chips" id="chips"></div>
+  <div class="usermenu" id="usermenu">
+    <button class="ubtn" onclick="toggleUserMenu()" title="Cuenta">
+      <span class="uavatar" id="uavatar">·</span>
+      <span class="uemail" id="uemail">…</span>
+      <span class="ucaret">▾</span>
+    </button>
+    <div class="udrop" id="udrop">
+      <div class="uhead"><b id="uname"></b><div id="uemail2" class="udim"></div></div>
+      <a onclick="openConfig()">⚙ Configuración</a>
+      <a onclick="openPrompt()">📝 Prompt general</a>
+      <a onclick="openApiKeys()">🔑 API · CI/CD</a>
+    </div>
+  </div>
+</header>
+
+<div class="umodal" id="umodal" onclick="if(event.target===this)closeModal()">
+  <div class="umbox">
+    <button class="umclose" onclick="closeModal()">✕</button>
+    <h3 id="umtitle"></h3>
+    <div id="umbody"></div>
+  </div>
+</div>
+
+<div class="mnav">
+  <button data-m="cfg" onclick="mshow('cfg')">⚙ Config · RoE</button>
+  <button data-m="main" class="active" onclick="mshow('main')">▶ Ataque</button>
+  <button data-m="side" onclick="mshow('side')">⚑ Resultados</button>
+</div>
+
+<div class="layout">
+  <!-- ============ CONFIG (RoE) ============ -->
+  <div class="col" id="cfg">
+    <h2>Configuración de Ataque · RoE</h2>
+    <label>Engagement</label>
+    <div class="engbar">
+      <button class="engnew" onclick="newEngagement()" title="Empezar de cero con la RoE por defecto">✚ Nuevo engagement</button>
+      <select id="engSelect" onchange="pickEngagement(this.value)" title="Cargar un engagement guardado">
+        <option value="">cargar guardado…</option>
+      </select>
+      <button class="engdel" onclick="hideCurrentEngagement()" title="Quitar el engagement actual de tu lista. La RoE y los hallazgos NO se destruyen: se recuperan cargándolo/guardándolo de nuevo con el mismo nombre.">🗑</button>
+    </div>
+    <label style="margin-top:8px" title="Identificador de este engagement (se usa para guardar su RoE, hallazgos y sesión)">Nombre del engagement</label>
+    <input id="engagement" value="default" list="engList" placeholder="ej: cliente-acme" title="Escribí el nombre y guardá con 💾. Editar el nombre NO borra ni recarga la RoE. Para cargar uno guardado usá el selector “cargar guardado…”.">
+    <datalist id="engList"></datalist>
+    <div class="hint" style="margin-top:4px">Editar el nombre no toca la RoE. Guardá con 💾 (si cambiás el nombre, se guarda como uno nuevo). Para cargar otro, usá “cargar guardado…”.</div>
+
+    <h3>Scope autorizado <span class="i" title="Objetivos que la IA tiene permitido atacar (dominios, APIs, IPs, CIDR o URLs) y, opcionalmente, el código fuente del objetivo para análisis estático. La IA solo actúa dentro de este alcance.">ⓘ</span></h3>
+    <div class="hint">Objetivos que la IA puede atacar. Podés sumar el código fuente del objetivo para analizarlo.</div>
+    <div id="scope_in"></div>
+    <button class="addbtn" onclick="addScope()" title="Sumar otro objetivo autorizado (dominio, API, IP, CIDR o URL)">+ objetivo en scope</button>
+
+    <div class="codebox">
+      <div class="codebox-h">💻 Código fuente del objetivo <span class="opt">opcional</span>
+        <span class="i" title="Subí el proyecto como ZIP o pegá un repo de GitHub/GitLab. El código se trata como 100% no confiable, NO se ejecuta, y el reporte lo escribe Claude sobre hallazgos saneados por el firewall.">ⓘ</span></div>
+      <div class="grid2">
+        <div><label title="De dónde viene el código a analizar">Fuente</label>
+          <select id="code_src" onchange="onCodeSrc()" title="Origen del código: URL de repo, GitHub, GitLab, o subir un ZIP">
+            <option value="repository_url">Repository URL</option>
+            <option value="github">GitHub</option>
+            <option value="gitlab">GitLab</option>
+            <option value="zip_upload">Subir ZIP</option>
+          </select></div>
+        <div id="code_urlbox"><label title="URL https del repositorio a clonar y analizar">URL del repositorio</label>
+          <input id="code_url" placeholder="https://github.com/org/repo.git" title="Pegá la URL https del repo (se valida contra SSRF antes de clonar)"></div>
+      </div>
+      <div id="code_filebox" style="display:none"><label title="Archivo comprimido del proyecto">Archivo del proyecto</label>
+        <input id="code_file" type="file" accept=".zip,.tar,.tgz,.gz" title="Subí el proyecto comprimido (.zip/.tar/.tgz). Se extrae de forma segura (anti Zip-Slip / bombas de descompresión).">
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn sm" onclick="submitCode()" title="Analizar el código de forma estática (no se ejecuta)">⌕ Analizar código</button>
+        <span id="code_msg" class="hint" style="margin:0"></span>
+      </div>
+      <div id="code_jobs" class="code-jobs"></div>
+    </div>
+
+    <h3>Exclusiones (fuera de scope) <span class="i" title="Hosts o patrones que la IA NO debe tocar, aunque parezcan parte del objetivo. Uno por línea; admite comodines (ej: *.partner.com).">ⓘ</span></h3>
+    <textarea id="scope_out" placeholder="un host/patrón por línea (ej: *.partner.com)" title="Hosts/patrones excluidos del ataque, uno por línea"></textarea>
+
+    <h3>Credenciales provistas <span class="i" title="Usuarios/claves de prueba que el cliente autoriza a usar. Se guardan cifradas y NO se muestran en claro ni en los reportes.">ⓘ</span></h3>
+    <div id="creds"></div>
+    <button class="addbtn" onclick="addCred()" title="Agregar una credencial de prueba (etiqueta, usuario, clave, notas)">+ credencial</button>
+
+    <h3>Ataques prohibidos <span class="i" title="Técnicas que la IA tiene terminantemente prohibido ejecutar. Se hacen cumplir mecánicamente por el guard de RoE, no solo por instrucción.">ⓘ</span></h3>
+    <div class="hint">Marcá lo que NO está permitido. Se bloquea a nivel del motor.</div>
+    <div class="cats" id="cats"></div>
+
+    <h3>Estabilidad del servidor <span class="i" title="Límites para no degradar el objetivo: cadencia de requests y prohibiciones de stress/escrituras destructivas.">ⓘ</span></h3>
+    <div class="grid2">
+      <div><label title="Máximo de requests por segundo agregadas">Máx RPS</label><input id="max_rps" type="number" value="10" title="Techo de requests/segundo que la IA puede generar"></div>
+      <div><label title="Conexiones concurrentes máximas">Máx concurrencia</label><input id="max_concurrency" type="number" value="5" title="Conexiones concurrentes máximas"></div>
+    </div>
+    <div class="flags">
+      <label title="Prohíbe cargas de stress, flood y fuzzing agresivo que puedan tirar el servicio."><input type="checkbox" id="no_stress" checked> Sin stress / flood / fuzzing agresivo</label>
+      <label title="Prohíbe POST/PUT/DELETE que muten datos reales en producción."><input type="checkbox" id="no_prod_writes" checked> Sin escrituras/mutaciones en prod</label>
+    </div>
+    <label title="Franja horaria en la que se permite atacar (texto libre)">Ventana permitida (opcional)</label><input id="quiet_hours" placeholder="ej: 02:00-06:00 ART" title="Ventana horaria permitida para el ataque (opcional)">
+
+    <h3>Reglas adicionales <span class="i" title="Restricciones libres extra, una por línea. Se suman a las Reglas de Compromiso.">ⓘ</span></h3>
+    <textarea id="extra_rules" placeholder="reglas libres, una por línea" title="Reglas libres adicionales, una por línea"></textarea>
+
+    <div class="savebar"><button class="btn" style="width:100%" onclick="saveRoE()" title="Guardar las Reglas de Compromiso de este engagement">💾 Guardar RoE</button></div>
+  </div>
+
+  <!-- ============ MAIN (prompt + consola) ============ -->
+  <div class="col" id="main">
+    <h2>Orden de ataque</h2>
+    <div class="prompt-wrap">
+      <textarea id="message" placeholder="Ej: Revisá app.acme.com. Empezá por /api/v2/orders buscando IDOR con las credenciales dadas, sin tocar producción."></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" id="go" onclick="attack()">▶ Atacar</button>
+        <button class="btn red" id="stop" onclick="cancelJob()" disabled>■ Cancelar</button>
+        <span class="cmode" title="Nivel de detalle de la consola en vivo">
+          <button class="cmode-btn active" data-cm="detail" onclick="setConsoleMode('detail')">Detallado</button>
+          <button class="cmode-btn" data-cm="conservative" onclick="setConsoleMode('conservative')">Conservador</button>
+        </span>
+        <span class="plan" id="plan"></span>
+      </div>
+    </div>
+
+    <div class="phases" id="phases"></div>
+    <div class="console" id="console"><span class="muted">La consola mostrará en vivo cada acción de la IA…</span></div>
+  </div>
+
+  <!-- ============ SIDE (findings + arsenal) ============ -->
+  <div class="col" id="side">
+    <div class="tabs" id="sidetabs">
+      <div class="tab active" id="tab-f" onclick="showTab('f')">Hallazgos</div>
+      <div class="tab" id="tab-g" onclick="showTab('g')">Grafo</div>
+      <div class="tab" id="tab-c" onclick="showTab('c')">Compliance</div>
+      <div class="tab" id="tab-t" onclick="showTab('t')">Arsenal</div>
+    </div>
+    <div id="pane-f"><div class="muted">Sin hallazgos aún.</div></div>
+    <div id="pane-g" style="display:none"><div class="muted">Sin grafo de ataque aún.</div></div>
+    <div id="pane-c" style="display:none"><div class="muted">Mapeo a OWASP / CWE / PCI / ISO / Ley 25.326.</div></div>
+    <div id="pane-t" style="display:none"><div class="muted">Sin herramientas fabricadas aún.</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PHASES=["recon","enum","analyze","validate","report"];
+let CATS=[], es=null, curJob=null, curText=null, curTool=null, consoleMode='detail', FINDINGS=[], GRAPH=null, AGENT_MODELS={}, LOADED_ENG='';
+
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function sm(m){return esc((m||'').replace('claude-','').replace('-20251001',''));}
+// muestra EN VIVO solo la versión del modelo que trabaja en ese momento (vacío si ninguno)
+function setLiveModel(m){ const el=$('plan'); if(el) el.innerHTML = m ? `<span class="mdl">◉ ${sm(m)}</span>` : ''; }
+
+// ---------- uso del usuario (barras diaria/semanal) + tarjeta de límite ----------
+function fmtMin(m){ if(m==null) return '∞'; m=Math.max(0,m); if(m<60) return Math.round(m)+' min';
+  const h=Math.floor(m/60), mm=Math.round(m%60); return h+'h'+(mm?(' '+mm+'m'):''); }
+function fmtCountdown(s){ if(s==null) return '—'; if(s<=0) return 'un momento';
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60);
+  if(h>0) return h+'h'+(m?(' '+m+'m'):''); if(m>0) return m+' min'; return Math.max(1,Math.round(s))+'s'; }
+function epochResetIn(v){ if(v==null) return null; let t=Number(v);
+  if(!isFinite(t)){ const p=Date.parse(v); if(isNaN(p)) return null; t=p/1000; }
+  if(t>1e12) t=t/1000;                       // ms → s
+  return Math.max(0, Math.round(t - Date.now()/1000)); }
+// Uso REAL de tu cuenta de Claude (el mismo % que /usage): ventana de 5 h + semana. Sin planes propios:
+// el único tope es el de la suscripción de Claude. Se lee de la cuenta primaria (cacheado 5 min).
+async function fetchUsage(refresh){
+  try{ const uid=window.__ME_ID||1;
+    const r=await fetch('/api/admin/claude/usage?user_id='+uid+(refresh?'&refresh=1':''));
+    if(!r.ok) return null; return await r.json(); }catch(e){ return null; } }
+function usageBar(pct, label, resets){
+  const p=Math.max(0,Math.min(100,Math.round(+pct||0)));
+  const cls = p>=100?'full':(p>=80?'warn':'');
+  return `<div class="ubar-row">
+    <div class="ubar-lab"><span>${label}</span><b>${p}%</b></div>
+    <div class="ubar ${cls}"><i style="width:${Math.max(2,p)}%"></i></div>
+    ${resets?'<div class="ureset">se reinicia <b>'+esc(resets)+'</b></div>':''}
+  </div>`;
+}
+function usageBarsHTML(u){
+  if(!u||!u.ok) return '<div class="udim">No se pudo leer el uso de tu cuenta de Claude ahora mismo. Mirá <a href="/cuenta" style="color:var(--cy)">/cuenta</a>.</div>';
+  return '<div class="ubars"><div class="udim" style="margin-bottom:6px">Uso de tu cuenta de Claude'+(u.label?(' · '+esc(u.label)):'')+(u.stale?' (cache)':'')+'</div>'
+    + (u.session? usageBar(u.session.pct,'Sesión · ventana de 5 h', u.session.resets) : '')
+    + (u.week? usageBar(u.week.pct,'Semana', u.week.resets) : '')
+    + '</div>';
+}
+function isUsageLimit(d){
+  if(d && d.extra && d.extra.kind==='usage_limit') return true;
+  const m=((d&&d.message)||'').toLowerCase();
+  return m.includes('límite de uso')||m.includes('limite de uso')||m.includes('usage limit')||m.includes('rate limit')||m.includes('session limit');
+}
+// tarjeta propia (reemplaza el "✖ Límite de uso…" pelado): mensaje amable + cuándo se reinicia + barras.
+let _limitShownFor=null;
+function showUsageLimitCard(d){
+  if(_limitShownFor===curJob) return;        // una sola tarjeta por turno (varios canales la disparan)
+  _limitShownFor=curJob;
+  const c=$('console'); const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+  const div=document.createElement('div');
+  const epoch = d && d.extra ? epochResetIn(d.extra.resets_at) : null;
+  div.innerHTML = '<div class="e-limit"><div class="lt">⏳ Llegaste al límite de uso</div>'
+    + '<div class="ls">Tu cuenta de Claude llegó a su tope de uso por ahora. No perdés nada: cuando se libere, la IA retoma sola desde donde quedó.</div>'
+    + '<div class="udim">cargando tu uso…</div></div>';
+  c.appendChild(div); if(near)c.scrollTop=c.scrollHeight;
+  fetchUsage().then(u=>{
+    let big = epoch!=null ? fmtCountdown(epoch) : null;
+    const line = big ? '<div class="ls">Se reinicia en <span class="lbig">'+esc(big)+'</span>.</div>' : '';
+    div.innerHTML = '<div class="e-limit"><div class="lt">⏳ Llegaste al límite de uso</div>'
+      + '<div class="ls">Tu cuenta de Claude llegó a su tope de uso por ahora. No perdés nada: cuando se libere, la IA retoma sola desde donde quedó.</div>'
+      + line + usageBarsHTML(u) + '</div>';
+    if(near){ const cc=$('console'); cc.scrollTop=cc.scrollHeight; }
+  });
+}
+
+// ===== BLOQUEO DE SESIÓN + barra line-art (niñas → dogo argentino → puma) =====
+let _slockTimer=null;
+function _toEpochSec(v){ if(v==null) return 0; let t=Number(v);
+  if(!isFinite(t)){ const p=Date.parse(v); if(isNaN(p)) return 0; t=p/1000; }
+  if(t>1e12) t=Math.floor(t/1000); return Math.floor(t); }
+function sessionLocked(){ try{ const s=JSON.parse(localStorage.getItem('rtai_slock')||'null'); return !!(s&&s.reset&&s.reset*1000>Date.now()); }catch(e){ return false; } }
+// figuras de contorno (sin relleno, mono) —— coords en el viewBox 0..320 x 0..56, piso y=48
+// siluetas RELLENAS (mono) — 2 niñas de la mano, dogo argentino (marcador), puma. viewBox 0..480, piso y=54.
+function _girls(){ return `<g class="fill">`
+  +`<circle cx="24" cy="16" r="6.5"/><path d="M18 12 Q11 15 14 24 Q18 20 20 19 Z"/>`
+  +`<path d="M24 22 C32 26 35 42 37 50 L11 50 C13 42 16 26 24 22 Z"/>`
+  +`<path d="M16 50 L15 58 L20 58 L21 50 Z"/><path d="M27 50 L28 58 L33 58 L31 50 Z"/>`
+  +`<path d="M32 30 L47 36 L46 39 L31 33 Z"/>`
+  +`<circle cx="64" cy="16" r="6.5"/><path d="M70 12 Q77 15 74 24 Q70 20 68 19 Z"/>`
+  +`<path d="M64 22 C72 26 75 42 77 50 L51 50 C53 42 56 26 64 22 Z"/>`
+  +`<path d="M55 50 L57 58 L62 58 L61 50 Z"/><path d="M67 50 L68 58 L73 58 L72 50 Z"/>`
+  +`<path d="M56 30 L41 36 L42 39 L57 33 Z"/><circle cx="44" cy="36" r="2.6"/></g>`; }
+function _puma(){ return `<g class="fill">`
+  +`<path d="M402 30 C400 27 401 23 404 25 L410 21 L414 24 C422 21 442 21 449 26 C456 24 461 27 458 31 `
+  +`L456 34 C456 38 452 38 451 34 L451 54 L446 54 L446 36 L431 36 L431 54 L426 54 L426 36 L416 36 L416 54 `
+  +`L411 54 L411 33 C407 33 404 32 402 30 Z"/>`
+  +`<path d="M456 28 C468 25 472 14 465 11 C470 18 462 25 455 33 Z"/>`
+  +`<path d="M406 22 L403 14 L411 20 Z"/></g>`; }
+function _dog(){ return `<g class="fill">`
+  +`<path d="M-24 34 C-24 28 -18 26 -13 29 C-9 24 -2 24 3 28 C7 22 14 22 18 26 L22 20 C26 17 30 20 28 25 `
+  +`L33 27 L34 32 L28 33 C26 37 22 36 21 32 L21 54 L15 54 L15 36 C10 38 4 38 0 36 L0 54 L-6 54 L-6 35 `
+  +`L-14 35 L-14 54 L-20 54 L-20 33 C-23 33 -25 31 -24 34 Z"/>`
+  +`<path d="M20 21 L21 11 L27 19 Z"/>`
+  +`<path d="M-24 33 C-31 30 -30 23 -25 23 L-22 28 Z"/></g>`; }
+function _slockSVG(){ return `<svg viewBox="0 0 480 60" preserveAspectRatio="none" aria-label="cuenta regresiva">`
+  +`<line class="ground" x1="8" y1="54" x2="472" y2="54"/>`+_girls()+_puma()
+  +`<g id="slockDog" transform="translate(110,0)">`+_dog()+`</g></svg>`; }
+function applySessionLock(resetEpoch, resetText){
+  const reset=_toEpochSec(resetEpoch);
+  if(!reset || reset*1000<=Date.now()) return;                 // sin reinicio válido → no bloqueamos
+  let store; try{ store=JSON.parse(localStorage.getItem('rtai_slock')||'null'); }catch(e){}
+  const start=(store&&store.reset===reset&&store.start)?store.start:Math.floor(Date.now()/1000);
+  try{ localStorage.setItem('rtai_slock', JSON.stringify({reset,start,text:resetText||''})); }catch(e){}
+  _renderSessionLock();
+}
+function _renderSessionLock(){
+  let s; try{ s=JSON.parse(localStorage.getItem('rtai_slock')||'null'); }catch(e){}
+  if(!s||!s.reset||s.reset*1000<=Date.now()){ clearSessionLock(); return; }
+  const msg=$('message'); if(!msg) return;
+  msg.style.display='none';
+  if(!$('sessionlock')){
+    const box=document.createElement('div'); box.id='sessionlock'; box.className='slock';
+    box.innerHTML=`<div class="slock-msg">⏳ Sesión agotada — se reinicia en <b id="slock-rem">…</b>${s.text?(' · '+esc(s.text)):''}</div><div class="slock-bar">${_slockSVG()}</div>`;
+    msg.parentNode.insertBefore(box, msg.nextSibling);          // reemplaza la zona de escritura (no la barra de comandos)
+  }
+  const go=$('go'); if(go) go.disabled=true;
+  if(_slockTimer) clearInterval(_slockTimer);
+  _slockTick(); _slockTimer=setInterval(_slockTick,1000);
+}
+function _slockTick(){
+  let s; try{ s=JSON.parse(localStorage.getItem('rtai_slock')||'null'); }catch(e){}
+  if(!s||!s.reset){ clearSessionLock(); return; }
+  const now=Date.now()/1000, rem=s.reset-now, total=Math.max(1,s.reset-s.start);
+  if(rem<=0){ clearSessionLock(); toast('Sesión reiniciada — ya podés seguir'); return; }
+  const p=Math.max(0,Math.min(1,(now-s.start)/total));
+  const dog=$('slockDog'); if(dog) dog.setAttribute('transform','translate('+(110+p*270).toFixed(1)+',0)');
+  const rem_el=$('slock-rem'); if(rem_el) rem_el.textContent=fmtCountdown(rem);
+}
+function clearSessionLock(){
+  if(_slockTimer){ clearInterval(_slockTimer); _slockTimer=null; }
+  try{ localStorage.removeItem('rtai_slock'); }catch(e){}
+  const box=$('sessionlock'); if(box) box.remove();
+  const msg=$('message'); if(msg) msg.style.display='';
+  const go=$('go'); if(go) go.disabled=false;
+}
+(function(){ const restore=()=>{ try{ if(sessionLocked()) _renderSessionLock(); }catch(e){} };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',restore); else restore(); })();
+function mshow(which){
+  ['cfg','main','side'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('mshow', id===which);});
+  document.querySelectorAll('.mnav button').forEach(b=>b.classList.toggle('active', b.dataset.m===which));
+}
+
+// ---------- health ----------
+function fillModels(models, current){
+  const sel=$('attackModel'); if(!sel || sel.dataset.filled) return;
+  sel.innerHTML='<option value="">modelo: auto ('+esc(current||'')+')</option>'+
+    (models||[]).map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  sel.dataset.filled='1';
+}
+async function health(){
+  try{
+    const h=await (await fetch('/api/health')).json();
+    fillModels(h.models, h.model);
+    const o=h.ollama||{}, admin=h.is_admin;
+    $('chips').innerHTML=
+      (admin? chip('claude', h.claude?'ok':'no', h.claude)+
+              chip('ollama', o.up?o.model:(o.enabled?'off':'disabled'), o.up)+
+              chip('memoria', (h.memory&&h.memory.backend)||'none', h.memory&&h.memory.backend&&h.memory.backend!=='none') : '')+
+      chip('findings', (h.stats&&h.stats.findings)||0, true)+
+      chip('tools', (h.stats&&h.stats.tools)||0, true)+
+      (admin? chip('modelo', h.model, true)+chip('mcp', mcpLabel(h.mcp), true) : '');
+  }catch(e){ $('chips').innerHTML=chip('backend','caído',false); }
+}
+function mcpLabel(mcp){
+  const parts=['redteamai✓'];
+  (mcp||[]).filter(m=>m.enabled).forEach(m=>{
+    const mark = m.up===false?'✗':(m.up===true?'✓':'');
+    parts.push(m.name+mark);
+  });
+  return parts.join(' ');
+}
+function chip(k,v,on){return `<span class="chip">${k}: <b class="${on?'on':'off'}">${esc(''+v)}</b></span>`;}
+
+// ---------- RoE form ----------
+async function loadCats(){
+  const r=await (await fetch('/api/roe/categories')).json();
+  CATS=r.categories||[];
+  $('cats').innerHTML=CATS.map(c=>`<label class="cat" title="${esc(c.desc||('Prohibir: '+c.label))}"><input type="checkbox" data-cid="${c.id}"> <span>${esc(c.label)}</span></label>`).join('');
+}
+function scopeRow(kind='domain',value=''){
+  const opts=['domain','api','ip','cidr','url'].map(k=>`<option ${k===kind?'selected':''}>${k}</option>`).join('');
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<select style="flex:0 0 90px" title="Tipo de objetivo">${opts}</select><input value="${esc(value)}" placeholder="app.acme.com / 10.0.0.0/24" title="Valor del objetivo autorizado (host, API, IP, CIDR o URL)"><button class="x" onclick="this.parentNode.remove()" title="Quitar este objetivo">✕</button>`;
+  return d;
+}
+function addScope(k,v){$('scope_in').appendChild(scopeRow(k,v));}
+function credRow(c={}){
+  const d=document.createElement('div');d.className='row';d.style.flexWrap='wrap';
+  d.innerHTML=`<input style="flex:1 1 70px" value="${esc(c.label||'')}" placeholder="etiqueta" title="Nombre para identificar esta credencial (ej: cuenta admin)">
+    <input style="flex:1 1 90px" value="${esc(c.username||'')}" placeholder="usuario" title="Usuario / email de la cuenta de prueba">
+    <input style="flex:1 1 90px" type="text" value="${esc(c.password||'')}" placeholder="clave" title="Clave de prueba. Se guarda cifrada y nunca se muestra en los reportes.">
+    <input style="flex:2 1 100px" value="${esc(c.notes||'')}" placeholder="notas (rol…)" title="Notas: rol, permisos, para qué sirve esta cuenta">
+    <button class="x" onclick="this.parentNode.remove()" title="Quitar esta credencial">✕</button>`;
+  return d;
+}
+function addCred(c){$('creds').appendChild(credRow(c));}
+
+// Empieza un engagement NUEVO: limpia la RoE de pantalla y carga la DEFAULT del backend (categorías
+// peligrosas ya prohibidas). No guarda nada hasta que el usuario apriete "Guardar RoE".
+async function newEngagement(){
+  let d={};
+  try{ d=await (await fetch('/api/roe?engagement=__nuevo__'+Date.now())).json(); }catch(e){}
+  $('engagement').value='';
+  if($('engSelect')) $('engSelect').value='';
+  $('scope_in').innerHTML=''; addScope();
+  $('scope_out').value='';
+  $('creds').innerHTML='';
+  $('extra_rules').value='';
+  const st=d.stability||{};
+  $('max_rps').value=st.max_rps??10; $('max_concurrency').value=st.max_concurrency??5;
+  $('no_stress').checked=st.no_stress!==false; $('no_prod_writes').checked=st.no_prod_writes!==false;
+  $('quiet_hours').value='';
+  const forb=new Set(d.forbidden||[]);
+  document.querySelectorAll('#cats input').forEach(i=>i.checked=forb.has(i.dataset.cid));
+  try{ localStorage.removeItem('rtai_eng'); }catch(e){}
+  $('console').innerHTML='<span class="muted">Engagement nuevo — RoE por defecto. Completá el scope y guardá.</span>';
+  $('pane-f').innerHTML='<div class="muted">Sin hallazgos aún.</div>';
+  $('pane-t').innerHTML='<div class="muted">Sin herramientas fabricadas aún.</div>';
+  // engagement nuevo → la sección de código arranca VACÍA (no muestra análisis de otros engagements)
+  if($('code_jobs')) $('code_jobs').innerHTML='';
+  if($('code_url')) $('code_url').value='';
+  if($('code_file')) $('code_file').value='';
+  if($('code_msg')) $('code_msg').textContent='';
+  FINDINGS=[]; LOADED_ENG='';               // engagement nuevo, sin cargar aún
+  $('engagement').focus();
+  toast('Nuevo engagement · RoE por defecto');
+}
+
+async function loadRoE(){
+  const eng=$('engagement').value||'default';
+  const r=await (await fetch('/api/roe?engagement='+encodeURIComponent(eng))).json();
+  $('scope_in').innerHTML=''; (r.scope_in||[]).forEach(s=>addScope(s.kind,s.value));
+  if(!(r.scope_in||[]).length) addScope();
+  $('scope_out').value=(r.scope_out||[]).join('\n');
+  $('creds').innerHTML=''; (r.credentials||[]).forEach(addCred);
+  $('extra_rules').value=r.extra_rules||'';
+  const st=r.stability||{};
+  $('max_rps').value=st.max_rps??10; $('max_concurrency').value=st.max_concurrency??5;
+  $('no_stress').checked=st.no_stress!==false; $('no_prod_writes').checked=st.no_prod_writes!==false;
+  $('quiet_hours').value=st.quiet_hours||'';
+  const forb=new Set(r.forbidden||[]);
+  document.querySelectorAll('#cats input').forEach(i=>i.checked=forb.has(i.dataset.cid));
+  if($('engSelect')) $('engSelect').value=eng;
+  try{ localStorage.setItem('rtai_eng', eng); }catch(e){}
+  LOADED_ENG=eng;                          // el engagement realmente cargado (para renombrar)
+  loadFindings(); loadTools(); loadSession(eng); loadCodeJobs();   // análisis de código de ESTE engagement
+}
+function collectRoE(){
+  const scope_in=[...$('scope_in').querySelectorAll('.row')].map(r=>({kind:r.querySelector('select').value,value:r.querySelector('input').value.trim()})).filter(s=>s.value);
+  const credentials=[...$('creds').querySelectorAll('.row')].map(r=>{const i=r.querySelectorAll('input');return {label:i[0].value,username:i[1].value,password:i[2].value,notes:i[3].value};}).filter(c=>c.username||c.label);
+  const forbidden=[...document.querySelectorAll('#cats input:checked')].map(i=>i.dataset.cid);
+  return {engagement:$('engagement').value||'default',
+    scope_in,scope_out:$('scope_out').value.split('\n').map(s=>s.trim()).filter(Boolean),credentials,forbidden,
+    stability:{max_rps:+$('max_rps').value||10,max_concurrency:+$('max_concurrency').value||5,no_stress:$('no_stress').checked,no_prod_writes:$('no_prod_writes').checked,quiet_hours:$('quiet_hours').value},
+    extra_rules:$('extra_rules').value};
+}
+function safeName(s){return ((s||'default').toLowerCase().replace(/\s+/g,'-').replace(/[^-_.a-z0-9]/g,'')||'default');}
+// ---- estado local heredado (viejo "ocultar por localStorage"). El borrado ahora es REAL (DB). ----
+function _hkey(){ return 'rtai_hidden_'+(window.__RTAI_UID||'x'); }
+function getHidden(){ try{ return JSON.parse(localStorage.getItem(_hkey())||'[]'); }catch(e){ return []; } }
+function setHidden(a){ try{ localStorage.setItem(_hkey(), JSON.stringify(a)); }catch(e){} }
+function unhideEng(name){ const h=getHidden().filter(x=>x!==name); setHidden(h); }
+// MIGRACIÓN: los que se "borraron" con el mecanismo viejo (solo localStorage) seguían en la DB y contra
+// la lista. Al cargar, los convertimos en borrados REALES y limpiamos el estado local.
+async function reconcileHiddenDeletes(){
+  const h=getHidden(); if(!h.length) return;
+  for(const name of h){
+    try{ await fetch('/api/engagements/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement:name})}); }catch(e){}
+  }
+  setHidden([]);
+}
+async function loadEngagements(sel){
+  try{
+    const r=await (await fetch('/api/engagements')).json();
+    const list=(r.engagements||['default']);   // lista REAL de la DB (sin filtro local: el borrado es real)
+    $('engList').innerHTML=list.map(e=>`<option value="${esc(e)}">`).join('');
+    $('engSelect').innerHTML='<option value="">cargar guardado…</option>'+
+      list.map(e=>`<option value="${esc(e)}"${e===sel?' selected':''}>${esc(e)}</option>`).join('');
+  }catch(e){}
+}
+function pickEngagement(v){ if(!v) return; $('engagement').value=v; loadRoE(); }
+// Quita el engagement ACTUAL de la lista del usuario. Es SOLO visual: no borra RoE/hallazgos/sesión ni
+// toca la base de datos; se puede recuperar guardándolo de nuevo con el mismo nombre.
+async function hideCurrentEngagement(){
+  const name=safeName($('engagement').value||'');
+  if(!name){ toast('No hay engagement para quitar'); return; }
+  if(!confirm('¿Quitar “'+name+'” de tu lista?\n\nSe saca de tu lista. La RoE y los hallazgos quedan GUARDADOS (no se destruyen): los recuperás volviéndolo a cargar/guardar con el mismo nombre.')) return;
+  try{ await fetch('/api/engagements/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement:name})}); }catch(e){}
+  toast('Engagement “'+name+'” quitado de tu lista');
+  await loadEngagements(); newEngagement();
+}
+async function renameTo(from, to){
+  const r=await (await fetch('/api/roe/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from,to})})).json();
+  if(!r.ok){ toast(r.error||'no se pudo renombrar'); return false; }
+  toast('Renombrado a "'+to+'" ✓'); unhideEng(to); LOADED_ENG=to;
+  $('engagement').value=to; await loadEngagements(to); await loadRoE();
+  return true;
+}
+async function saveRoE(){
+  const name=safeName($('engagement').value); $('engagement').value=name;
+  // ¿le cambiaste el nombre a un engagement YA cargado? → ofrecer RENOMBRAR (mover) en vez de copiar
+  if(LOADED_ENG && name!==safeName(LOADED_ENG)){
+    const doRename=confirm('Cambiaste el nombre de “'+LOADED_ENG+'” a “'+name+'”.\n\nAceptar = RENOMBRAR: mueve todo (RoE, hallazgos, sesión, grafo) al nombre nuevo y borra el viejo.\nCancelar = guardar como COPIA nueva (deja el viejo).');
+    if(doRename){ await renameTo(LOADED_ENG, name); health(); return; }
+  }
+  const body=collectRoE();
+  const r=await (await fetch('/api/roe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  toast(r.ok?('RoE "'+name+'" guardada ✓'):('RoE inválida: '+r.message));
+  if(r.ok){ unhideEng(name); LOADED_ENG=name; await loadEngagements(name); }
+  health();
+}
+
+// ---------- sesión persistente (por engagement / RoE) ----------
+// Reproduce eventos como UN string HTML (rápido; no cientos de operaciones DOM → no cuelga el celu)
+function eventsToHTML(events){
+  const P=[]; let buf=''; let inTool=false; let tb=''; let limitShown=false;
+  const col = consoleMode==='conservative' ? ' collapsed' : '';
+  const flushText=()=>{ if(buf){ P.push('<div class="e-txt">'+esc(buf)+'</div>'); buf=''; } };
+  const closeTb=()=>{ if(inTool){ P.push(tb+'</div></div>'); inTool=false; tb=''; } };
+  for(const d of (events||[])){
+    if(d.type==='ai_token'){ closeTb(); buf+=(d.text||''); continue; }
+    flushText();
+    if(d.type!=='tool') closeTb();
+    switch(d.type){
+      case 'tool':
+        if(d.action==='start'){
+          closeTb(); inTool=true;
+          tb='<div class="toolblock'+col+'"><div class="th"><span class="arrow">▶</span> <span class="tname">'
+             +esc(d.tool||'tool')+'</span>'+(d.detail?'<span class="tcmd">: '+esc(d.detail)+'</span>':'')+'</div><div class="tb">';
+        } else if(d.action==='output'&&d.partial){
+          if(!inTool){ inTool=true; tb='<div class="toolblock'+col+'"><div class="th"><span class="arrow">▶</span> <span class="tname">salida</span></div><div class="tb">'; }
+          tb+='<div class="to">'+esc(d.partial)+'</div>';
+        }
+        break;
+      case 'phase': P.push('<div class="e-phase">⏳ fase '+esc(d.phase)+' → '+esc(d.status)+'</div>'); break;
+      case 'memory': P.push('<div class="e-mem">🧠 '+esc(d.mem_action||'')+'</div>'); break;
+      case 'result':{const f=d.finding||{};P.push('<div class="e-find">⚑ HALLAZGO ['+esc(f.severity||'?')+'] '+esc(f.title||'')+'</div>');break;}
+      case 'error':
+        if(isUsageLimit(d)){
+          if(!limitShown){ limitShown=true;
+            P.push('<div class="e-limit"><div class="lt">⏳ Llegaste al límite de uso</div>'
+              +'<div class="ls">Tu cuenta de Claude llegó a su tope de uso en ese momento. Podés ver el uso actual (5 h y semana) en 🔌 Cuenta Claude.</div></div>');
+          }
+        } else {
+          P.push('<div class="e-err">✖ '+esc(d.message||'error')+'</div>');
+        }
+        break;
+    }
+  }
+  flushText(); closeTb();
+  return P.join('');
+}
+async function loadSession(eng){
+  if(es){es.close();es=null;} curJob=null; curText=null; curTool=null;
+  $('console').innerHTML='<span class="muted">cargando sesión…</span>';
+  let data;
+  try{ data=await (await fetch('/api/session?engagement='+encodeURIComponent(eng))).json(); }
+  catch(e){ $('console').innerHTML='<span class="muted">La consola mostrará en vivo cada acción de la IA…</span>'; return; }
+  const turns=data.turns||[];
+  if(!turns.length){ $('console').innerHTML='<span class="muted">Sesión nueva. La consola mostrará en vivo cada acción de la IA…</span>'; }
+  else{
+    const H=[];
+    for(const t of turns){
+      H.push('<div class="e-sys">── turno · '+esc(t.status||'')+' ──</div>');
+      if(t.truncated) H.push('<div class="e-sys">(turno largo — mostrando lo más reciente)</div>');
+      if(t.prompt) H.push(userBubbleHTML(t.prompt));
+      H.push(eventsToHTML(t.events));
+    }
+    $('console').innerHTML = H.join('');    // UN solo render
+    const c=$('console'); c.scrollTop=c.scrollHeight;
+  }
+  if(data.running){                       // hay un ataque en curso: reconectamos en vivo
+    curJob=data.running; $('stop').disabled=false; $('go').disabled=true;
+    setPhases();
+    line('e-sys','── reconectando al turno en curso ('+data.running+') ──');
+    openStream(data.running);
+  }
+}
+
+// ---------- attack + console ----------
+function clearConsole(){$('console').innerHTML='';curText=null;curTool=null;}
+// burbuja del pentester (estilo WhatsApp, a la derecha)
+function userBubbleHTML(text){ return '<div class="msgu"><div class="b"><span class="who">vos</span>'+esc(text)+'</div></div>'; }
+function addUserMsg(text){ curText=null;curTool=null; const c=$('console'); c.insertAdjacentHTML('beforeend', userBubbleHTML(text)); c.scrollTop=c.scrollHeight; }
+function setPhases(){$('phases').innerHTML=PHASES.map(p=>`<div class="ph" id="ph-${p}">${p}</div>`).join('');}
+function stamp(){const d=new Date();return `<span class="stamp">${d.toTimeString().slice(0,8)}</span> `;}
+function line(cls,html,withStamp=true){
+  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+  const div=document.createElement('div');div.className=cls;div.innerHTML=(withStamp?stamp():'')+html;
+  c.appendChild(div);if(near)c.scrollTop=c.scrollHeight;return div;
+}
+function appendToken(txt){
+  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+  if(!curText){curText=document.createElement('div');curText.className='e-txt';c.appendChild(curText);}
+  curText.innerHTML+=esc(txt);if(near)c.scrollTop=c.scrollHeight;
+}
+// ---- bloques de herramienta colapsables (detallado / conservador) ----
+function openTool(name, detail){
+  curText=null;
+  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+  const block=document.createElement('div');
+  block.className='toolblock'+(consoleMode==='conservative'?' collapsed':'');
+  const th=document.createElement('div');th.className='th';
+  th.innerHTML='<span class="arrow">▶</span> <span class="tname">'+esc(name||'tool')+'</span>'+
+               (detail?'<span class="tcmd">: '+esc(detail)+'</span>':'');
+  // el toggle lo maneja un listener delegado en #console (ver init)
+  const tb=document.createElement('div');tb.className='tb';
+  block.appendChild(th);block.appendChild(tb);c.appendChild(block);
+  curTool=block;if(near)c.scrollTop=c.scrollHeight;
+}
+function writeToolOut(partial){
+  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+  if(!curTool) openTool('salida','');
+  const o=document.createElement('div');o.className='to';o.textContent=partial;
+  curTool.querySelector('.tb').appendChild(o);if(near)c.scrollTop=c.scrollHeight;
+}
+function closeTool(){ curTool=null; }
+function setConsoleMode(m){
+  consoleMode=m; try{localStorage.setItem('rtai_cmode',m);}catch(e){}
+  document.querySelectorAll('.toolblock').forEach(b=>b.classList.toggle('collapsed', m==='conservative'));
+  document.querySelectorAll('.cmode-btn').forEach(b=>b.classList.toggle('active', b.dataset.cm===m));
+}
+
+async function attack(msgOverride){
+  if(sessionLocked()){ toast('Sesión agotada — esperá al reinicio'); return; }
+  const message=(msgOverride!=null?msgOverride:$('message').value).trim();if(!message){toast('Escribí una orden');return;}
+  const engagement=$('engagement').value||'default';
+  const model=($('attackModel')&&$('attackModel').value)||'';
+  mshow('main');
+  $('go').disabled=true;
+  const r=await (await fetch('/api/attack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement,message,model})})).json();
+  if(!r.ok){toast(r.error||'error');$('go').disabled=false;return;}
+  curJob=r.job_id;$('stop').disabled=false;
+  AGENT_MODELS=r.agent_models||{};        // nombre→modelo, para mostrar la versión del subagente en vivo
+  setLiveModel('');                        // vacío hasta que un modelo empiece a generar
+  if($('console').querySelector('.muted'))clearConsole();
+  addUserMsg(message);           // tu mensaje, estilo WhatsApp a la derecha
+  setPhases();
+  line('e-sys','── nuevo turno · job '+curJob+' ──');
+  openStream(curJob);
+}
+function openStream(job){
+  if(es)es.close();
+  es=new EventSource('/api/events/'+job);
+  es.onmessage=ev=>{let d;try{d=JSON.parse(ev.data);}catch(e){return;}handleEvent(d);};
+  es.onerror=()=>{/* reintenta solo; si terminó, cerramos en terminal */};
+}
+function handleEvent(d){
+  switch(d.type){
+    case 'ai_token': closeTool();appendToken(d.text||'');if(d.model)setLiveModel(d.model);break;
+    case 'tool':
+      if(d.action==='start'){
+        if(d.tool==='Task'&&d.detail&&AGENT_MODELS[d.detail]) setLiveModel(AGENT_MODELS[d.detail]); // subagente en vivo
+        openTool(d.tool,d.detail);
+      } else if(d.action==='output'&&d.partial) writeToolOut(d.partial);
+      break;
+    case 'phase':{closeTool();curText=null;updatePhase(d.phase,d.status);line('e-phase','⏳ fase '+esc(d.phase)+' → '+esc(d.status));break;}
+    case 'memory': closeTool();curText=null;line('e-mem','🧠 '+esc(d.mem_action||'')+(d.detail?': '+esc(d.detail):''));break;
+    case 'result':{closeTool();curText=null;const f=d.finding||{};line('e-find','⚑ HALLAZGO ['+esc(f.severity||'?')+'] '+esc(f.title||''));loadFindings();break;}
+    case 'error': closeTool();curText=null;
+      if(isUsageLimit(d)){ showUsageLimitCard(d);
+        const rs=d.extra&&d.extra.resets_at; if(rs) applySessionLock(rs, d.extra&&d.extra.resets_text); }
+      else line('e-err','✖ '+esc(d.message||'error'));
+      break;
+    case 'status':
+      if(d.status==='running')line('e-sys','· motor iniciado');
+      if(d.status==='relay'&&d.extra){
+        const ag=d.extra.agent||'?', hop=d.extra.hop||'?';
+        line('e-sys','🔄 RELAY → agente <b>'+esc(ag)+'</b> (hop '+hop+') recibe handoff');
+        // Subscribir al nuevo job del relay para seguir viendo la consola
+        if(d.extra.relay_job_id){
+          subscribeRelayJob(d.extra.relay_job_id);
+        }
+      }
+      if(['success','failed','cancelled'].includes(d.status)&&d.job_id){finishJob(d.status);}
+      break;
+  }
+}
+function updatePhase(name,status){
+  const i=PHASES.indexOf(name); if(i<0) return;
+  // REGLA: si avanzó a esta fase, TODAS las anteriores quedan verdes (salvo las que fallaron = rojas).
+  for(let j=0;j<i;j++){ const p=$('ph-'+PHASES[j]); if(p && !p.classList.contains('error')) p.className='ph success'; }
+  const el=$('ph-'+name); if(!el) return;
+  el.className='ph '+(status==='success'?'success':status==='error'?'error':'active');
+}
+function finishJob(status){
+  line('e-sys','── turno '+status+' ──');
+  $('go').disabled=false;$('stop').disabled=true;if(es)es.close();
+  setLiveModel('');   // turno terminado → sin modelo en uso
+  loadFindings();loadTools();health();
+  if(status==='failed'){
+    line('e-sys','· verificando si hay handoff/resume disponible');
+    setTimeout(()=>loadSession($('engagement').value||'default'),1200);
+  }
+}
+async function cancelJob(){if(!curJob)return;await fetch('/api/cancel/'+curJob,{method:'POST'});toast('Cancelando…');}
+function subscribeRelayJob(relayJobId){
+  // Abrir un segundo SSE al job del relay para que la consola siga mostrando output
+  const rs=new EventSource('/api/events/'+relayJobId);
+  rs.onmessage=function(evt){
+    try{
+      const d=JSON.parse(evt.data);
+      // Reusar el mismo handler de eventos
+      if(d.type==='ai_token'&&d.text) lineText(d.text);
+      else if(d.type==='tool_start') openTool(d);
+      else if(d.type==='tool_end') closeTool(d);
+      else if(d.type==='finding') showFinding(d);
+      else if(d.type==='status'){
+        if(d.status==='relay'&&d.extra&&d.extra.relay_job_id){
+          line('e-sys','🔄 RELAY → agente <b>'+esc(d.extra.agent||'?')+'</b> (hop '+(d.extra.hop||'?')+')');
+          subscribeRelayJob(d.extra.relay_job_id);
+        }
+        if(['success','failed','cancelled'].includes(d.status)){
+          line('e-sys','── agente relay '+d.status+' ──');
+          rs.close();
+          loadFindings();loadTools();
+        }
+      }
+      else if(d.type==='error') line('e-err','✖ '+esc(d.message||'error'));
+    }catch(e){}
+  };
+  rs.onerror=function(){rs.close();};
+}
+
+// ---------- findings + tools ----------
+async function loadFindings(){
+  const eng=$('engagement').value||'';
+  const r=await (await fetch('/api/findings?engagement='+encodeURIComponent(eng))).json();
+  const f=r.findings||[]; FINDINGS=f;
+  const bar=f.length?`<div class="repbar"><button class="btn sec sm" onclick="openCampaignReport()" title="Informe de campaña (hallazgos + recibos request/response). Para PDF: Imprimir → Guardar como PDF">⤓ Descargar reporte (${f.length})</button></div>`:'';
+  const canRetest = true;   // sin planes: el re-test de verificación está siempre disponible
+  $('pane-f').innerHTML=bar+(f.length?f.map(x=>`
+    <div class="find ${esc(x.severity||'info')}">
+      <div><button class="fdel" title="borrar (falso positivo)" onclick="delFinding(${x.id})">✕</button> <span class="sev">${esc((x.severity||'info').toUpperCase())}</span> · <span class="t">${esc(x.title||'')}</span></div>
+      <div class="meta">${esc(x.vuln_class||'')} · ${esc(x.asset||'')}</div>
+      ${_statusBadge(x)}
+      <details><summary>cómo reproducir</summary><pre>${esc(x.reproduce||'—')}</pre></details>
+      <details><summary>cómo solucionar</summary><pre>${esc(x.fix||'—')}</pre></details>
+      ${x.evidence?`<details><summary>evidencia</summary><pre>${esc(x.evidence)}</pre></details>`:''}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="dl" title="Descargar este hallazgo (imprimí a PDF)" onclick="downloadFinding(${x.id})">⤓ PDF</button>
+        ${canRetest?`<button class="dl" title="Re-testear: reproduce el PoC y marca si sigue explotable o fue corregido" onclick="retestFinding(${x.id})">🔁 Re-test</button>`:''}
+      </div>
+    </div>`).join(''):'<div class="muted">Sin hallazgos aún.</div>');
+}
+function _statusBadge(x){
+  if(!x || !x.retested_ts) return '';
+  let d=''; try{ d=new Date(x.retested_ts*1000).toLocaleDateString(); }catch(e){}
+  if(x.status==='fixed') return `<div class="rstat fixed">✓ Corregido · re-test ${d}</div>`;
+  if(x.status==='inconclusive') return `<div class="rstat inc">? Inconcluso · re-test ${d}</div>`;
+  return `<div class="rstat open">● Sigue abierto · re-test ${d}</div>`;
+}
+function retestMsg(f){
+  return `🔁 RE-TEST del hallazgo #${f.id}. NO busques vulnerabilidades nuevas: reproducí EXACTAMENTE la prueba de este hallazgo contra ${f.asset||'el objetivo'} y determiná si SIGUE explotable.\n\n`
+    +`Hallazgo: [${(f.severity||'').toUpperCase()}] ${f.title}\nReproducción:\n${f.reproduce||'(sin pasos)'}\n\n`
+    +`Corré esa reproducción (un intento acotado, sin desviarte). Después llamá a la tool verify_finding(${f.id}, estado, evidencia): estado='fixed' si YA NO funciona (fue corregido), 'still_vulnerable' si sigue explotable, o 'inconclusive' si no se puede determinar.`;
+}
+function retestFinding(id){
+  const f=(FINDINGS||[]).find(x=>x.id===id); if(!f){ toast('hallazgo no encontrado'); return; }
+  mshow('main'); attack(retestMsg(f));
+}
+
+// ================= REPORTE PROFESIONAL (imprimir → Guardar como PDF) =================
+const _SEVMETA={critical:{es:'Crítica',c:'#b21f2d'},high:{es:'Alta',c:'#e8590c'},
+  medium:{es:'Media',c:'#e6a100'},low:{es:'Baja',c:'#1c7ed6'},info:{es:'Informativa',c:'#5f6b7a'}};
+const _SEVORDER=['critical','high','medium','low','info'];
+function _sm(s){return _SEVMETA[(s||'info').toLowerCase()]||_SEVMETA.info;}
+function _countSev(list){const c={};(list||[]).forEach(x=>{const s=(x.severity||'info').toLowerCase();c[s]=(c[s]||0)+1;});return c;}
+function _risk(c){c=c||{};if(c.critical)return{es:'CRÍTICO',c:'#b21f2d'};if(c.high)return{es:'ALTO',c:'#e8590c'};
+  if(c.medium)return{es:'MEDIO',c:'#e6a100'};if(c.low)return{es:'BAJO',c:'#1c7ed6'};
+  return{es:'INFORMATIVO',c:'#2f9e44'};}
+function _pill(s){const m=_sm(s);return `<span class="pill" style="background:${m.c}">${m.es}</span>`;}
+// mapa compacto clase-de-vuln -> técnica MITRE ATT&CK (espejo de intel/attack.py) para el reporte
+const _ATK=[
+ [/sql[\s_-]*inj|sqli/i,'T1190','Exploit Public-Facing Application'],
+ [/command[\s_-]*inj|os[\s_-]*command|\brce\b|remote[\s_-]*code|code[\s_-]*exec|deserial|pickle|ssti|template[\s_-]*inj/i,'T1059','Command and Scripting Interpreter'],
+ [/xss|cross[\s_-]*site[\s_-]*script/i,'T1059.007','Command and Scripting Interpreter: JavaScript'],
+ [/ssrf|server[\s_-]*side[\s_-]*request/i,'T1090','Proxy / Internal Proxy'],
+ [/idor|bola|broken[\s_-]*access|missing[\s_-]*authoriz|privilege[\s_-]*escal/i,'T1190','Exploit Public-Facing Application'],
+ [/auth[\s_-]*bypass|broken[\s_-]*auth|default[\s_-]*cred|brute[\s_-]*forc/i,'T1078','Valid Accounts'],
+ [/jwt|token[\s_-]*(forg|reuse|leak)|session[\s_-]*(fix|hijack)/i,'T1550','Use Alternate Authentication Material'],
+ [/hardcoded|exposed[\s_-]*(secret|cred|key)|api[\s_-]*key|\.env/i,'T1552.001','Unsecured Credentials: Credentials In Files'],
+ [/weak[\s_-]*hash|\bmd5\b|\bsha1\b|weak[\s_-]*(crypto|cipher)/i,'T1600','Weaken Encryption'],
+ [/path[\s_-]*traversal|lfi|directory[\s_-]*traversal|zip[\s_-]*slip/i,'T1083','File and Directory Discovery'],
+ [/xxe|xml[\s_-]*external|sensitive[\s_-]*data|info[\s_-]*(leak|disclos)|\bpii\b/i,'T1005','Data from Local System'],
+ [/open[\s_-]*redirect|csrf/i,'T1204','User Execution'],
+ [/typosquat|supply[\s_-]*chain|dependency[\s_-]*confusion/i,'T1195.002','Compromise Software Supply Chain'],
+];
+function _atk(t){ t=(t||'').toLowerCase(); for(const a of _ATK){ if(a[0].test(t)) return {id:a[1],name:a[2]}; } return null; }
+function _execNarrative(list,eng){
+  const c=_countSev(list),total=(list||[]).length;
+  if(!total) return `No se identificaron vulnerabilidades explotables dentro del alcance definido para el engagement <b>${esc(eng)}</b> durante el período de evaluación. Se recomienda mantener las prácticas de seguridad vigentes y repetir la evaluación ante cambios significativos en la superficie de ataque.`;
+  const parts=_SEVORDER.filter(s=>c[s]).map(s=>`${c[s]} de severidad ${_sm(s).es.toLowerCase()}`);
+  const dist=parts.length>1?parts.slice(0,-1).join(', ')+' y '+parts.slice(-1):parts[0];
+  const risk=_risk(c);
+  const tops=(list||[]).filter(x=>['critical','high'].includes((x.severity||'').toLowerCase())).slice(0,4).map(x=>x.title).filter(Boolean);
+  let s=`La evaluación de seguridad del engagement <b>${esc(eng)}</b> identificó un total de <b>${total}</b> hallazgo${total>1?'s':''} (${dist}). `;
+  s+=`El nivel de riesgo global se determina como <b style="color:${risk.c}">${risk.es}</b>. `;
+  if(tops.length) s+=`Se recomienda priorizar la remediación de los hallazgos de mayor severidad, entre ellos: ${tops.map(t=>'“'+esc(t)+'”').join(', ')}. `;
+  s+=`El detalle técnico, los pasos de reproducción y las recomendaciones de remediación para cada hallazgo se presentan en la sección correspondiente de este informe.`;
+  return s;
+}
+function _reportDoc(docTitle,coverHTML,bodyHTML){
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(docTitle)}</title>
+  <style>
+    @page{margin:17mm 15mm} *{box-sizing:border-box}
+    body{font:12.5px/1.6 "Segoe UI",Helvetica,Arial,sans-serif;color:#1a1f26;margin:0;background:#fff}
+    .mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+    .muted{color:#8a929c}
+    .cover{min-height:95vh;display:flex;flex-direction:column;justify-content:center;padding:0 6mm;page-break-after:always}
+    .cover .brand{font-size:26px;font-weight:800;letter-spacing:.5px}
+    .cover .brand b{color:#c0392b} .cover .brand i{color:#2563eb;font-style:normal}
+    .cover .ctitle{font-size:33px;font-weight:800;margin-top:36px;line-height:1.15;max-width:15em}
+    .cover .csub{font-size:14px;color:#6b7280;letter-spacing:3px;text-transform:uppercase;margin-top:6px}
+    .cover .cbox{margin-top:42px;display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;max-width:520px}
+    .cover .cbox div{border-top:2px solid #111;padding-top:6px}
+    .cover .cbox span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#6b7280}
+    .cover .cbox b{font-size:17px} .cover .class{margin-top:50px;align-self:flex-start;background:#111;color:#fff;font-size:11px;letter-spacing:2px;padding:6px 14px;border-radius:3px;text-transform:uppercase}
+    .sec{padding:0 2mm;margin:0 0 18px} .sec.pb{page-break-before:always}
+    h2{font-size:17px;border-bottom:2px solid #c0392b;padding-bottom:5px;margin:24px 0 12px}
+    h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:#c0392b;margin:14px 0 4px}
+    p{margin:0 0 10px}
+    table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+    thead th{background:#f2f4f7;text-align:left;padding:7px 9px;border-bottom:2px solid #d0d5dd;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#475467}
+    td{padding:6px 9px;border-bottom:1px solid #e4e7ec;vertical-align:top}
+    .num{text-align:right;width:76px;font-weight:700} .dist{max-width:320px}
+    .pill{display:inline-block;color:#fff;font-size:10.5px;font-weight:700;padding:1px 9px;border-radius:11px;letter-spacing:.3px;white-space:nowrap}
+    .id,.fid{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+    .finding{border:1px solid #e4e7ec;border-radius:7px;padding:14px 16px;margin:0 0 14px;page-break-inside:avoid}
+    .finding h3{font-size:14.5px;margin:0 0 8px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .finding .fid{color:#c0392b}
+    table.kv{width:auto;margin:0 0 6px} table.kv th{text-align:left;color:#667085;font-weight:600;padding:3px 14px 3px 0;border:none;font-size:11.5px}
+    table.kv td{border:none;padding:3px 0}
+    pre{white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid #e4e7ec;border-left:3px solid #c0392b;border-radius:5px;padding:10px 12px;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:2px 0 4px}
+    ul{margin:4px 0 10px;padding-left:20px} li{margin:2px 0}
+    .foot{margin-top:26px;border-top:1px solid #e4e7ec;padding-top:8px;color:#98a2b3;font-size:10.5px}
+  </style></head><body>
+    ${coverHTML}${bodyHTML}
+    <div class="foot">Documento generado por <b>morochoAi</b> · ${esc(new Date().toLocaleString('es'))} · Para archivar como PDF: imprimí (Ctrl/Cmd + P) → “Guardar como PDF”.</div>
+  </body></html>`;
+}
+function _cover(title,sub,meta){
+  const rows=meta.map(m=>`<div><span>${esc(m[0])}</span><b${m[2]?` style="color:${m[2]}"`:''}>${esc(m[1])}</b></div>`).join('');
+  return `<div class="cover"><div class="brand">morocho<i>.ai</i></div>
+    <div class="ctitle">${esc(title)}</div><div class="csub">${esc(sub)}</div>
+    <div class="cbox">${rows}</div><div class="class">Confidencial — Distribución restringida</div></div>`;
+}
+function pentestReportDoc(list,meta){
+  const eng=meta.engagement||'default';
+  const date=new Date().toLocaleDateString('es',{year:'numeric',month:'long',day:'numeric'});
+  const c=_countSev(list),risk=_risk(c);
+  const ordered=[...list].sort((a,b)=>_SEVORDER.indexOf((a.severity||'info').toLowerCase())-_SEVORDER.indexOf((b.severity||'info').toLowerCase()));
+  const sevRows=_SEVORDER.filter(s=>c[s]).map(s=>`<tr><td>${_pill(s)}</td><td class="num">${c[s]}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Sin hallazgos</td></tr>';
+  const sumRows=ordered.map((x,i)=>`<tr><td class="id">F-${String(i+1).padStart(3,'0')}</td><td>${_pill(x.severity)}</td><td>${esc(x.title||'—')}</td><td>${esc(x.vuln_class||'—')}</td><td class="mono">${esc(x.asset||'—')}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Sin hallazgos</td></tr>';
+  const details=ordered.map((x,i)=>{const id='F-'+String(i+1).padStart(3,'0');
+    return `<section class="finding"><h3><span class="fid">${id}</span> ${esc(x.title||'(sin título)')} ${_pill(x.severity)}</h3>
+      <table class="kv"><tr><th>Clase de vulnerabilidad</th><td>${esc(x.vuln_class||'—')}</td></tr>
+      <tr><th>Activo afectado</th><td class="mono">${esc(x.asset||'—')}</td></tr>
+      <tr><th>Severidad</th><td>${_sm(x.severity).es}</td></tr>
+      ${(()=>{const a=_atk((x.vuln_class||'')+' '+(x.title||''));return a?`<tr><th>Técnica MITRE ATT&amp;CK</th><td>${a.id} — ${esc(a.name)}</td></tr>`:'';})()}
+      <tr><th>Verificación</th><td>${(x.evidence||'').trim()?'Verificado — evidencia/PoC adjunta':'⚠ No verificado — sin evidencia/PoC'}</td></tr></table>
+      <h4>Descripción y pasos de reproducción</h4><pre>${esc(x.reproduce||'—')}</pre>
+      <h4>Recomendación de remediación</h4><pre>${esc(x.fix||'—')}</pre>
+      ${x.evidence?`<h4>Evidencia</h4><pre>${esc(x.evidence)}</pre>`:''}</section>`;}).join('');
+  const scIn=(meta.scope_in||[]).filter(s=>s.value).map(s=>`<tr><td class="mono">${esc(s.value)}</td><td>${esc(s.kind||'—')}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">No especificado</td></tr>';
+  const scOut=(meta.scope_out||[]).filter(Boolean).map(s=>`<li class="mono">${esc(s)}</li>`).join('')||'<li class="muted">Ninguna</li>';
+  const cover=_cover('Informe de Evaluación de Seguridad','Penetration Test Report',
+    [['Engagement',eng],['Fecha',date],['Hallazgos',String(list.length)],['Riesgo global',risk.es,risk.c]]);
+  const _chains=meta.chains||[];
+  const _chainRows=_chains.map(p=>{
+    const seg=(p||[]).map((s,i)=>(i>0?` <b style="color:#7c3aed">—${esc(s.via||s.relation||'')}→</b> `:'')+`<span class="mono">${esc(s.node)}</span>`).join('');
+    return `<div style="padding:8px 10px;border:1px solid #e4e7ec;border-left:4px solid #7c3aed;border-radius:6px;margin:0 0 8px;page-break-inside:avoid">${seg}</div>`;}).join('');
+  const chainsSection=_chains.length?`
+    <section class="sec"><h2>4. Rutas de ataque (cadenas)</h2>
+      <p>Caminos multi-paso descubiertos en el grafo de ataque: cómo un hallazgo puntual pivotea hasta un objetivo de alto valor (ATO, admin, credenciales). Remediar el primer eslabón corta toda la cadena.</p>
+      ${_chainRows}</section>`:'';
+  const body=`
+    <section class="sec"><h2>1. Resumen ejecutivo</h2><p>${_execNarrative(list,eng)}</p>
+      <table class="dist"><thead><tr><th>Severidad</th><th>Cantidad</th></tr></thead><tbody>${sevRows}</tbody></table></section>
+    <section class="sec"><h2>2. Alcance de la evaluación</h2>
+      <p>La evaluación se realizó de forma autorizada sobre los siguientes objetivos, respetando las Reglas de Compromiso (RoE) acordadas con el cliente.</p>
+      <h4>Objetivos en alcance</h4><table><thead><tr><th>Objetivo</th><th>Tipo</th></tr></thead><tbody>${scIn}</tbody></table>
+      <h4>Exclusiones (fuera de alcance)</h4><ul>${scOut}</ul></section>
+    <section class="sec"><h2>3. Resumen de hallazgos</h2>
+      <table><thead><tr><th>ID</th><th>Severidad</th><th>Título</th><th>Clase</th><th>Activo</th></tr></thead><tbody>${sumRows}</tbody></table></section>
+    ${chainsSection}
+    <section class="sec pb"><h2>${_chains.length?'5':'4'}. Detalle de hallazgos</h2>${details||'<p class="muted">Sin hallazgos.</p>'}</section>
+    <section class="sec"><h2>${_chains.length?'6':'5'}. Metodología</h2>
+      <p>La evaluación siguió una metodología estructurada en fases de reconocimiento, enumeración, análisis por clase de vulnerabilidad, validación de explotabilidad y reporte. Cada hallazgo fue verificado para minimizar falsos positivos. Las pruebas se ejecutaron dentro de los límites de estabilidad y las restricciones definidas en las Reglas de Compromiso.</p></section>
+    <section class="sec"><h2>${_chains.length?'7':'6'}. Aviso de confidencialidad</h2>
+      <p>Este documento contiene información sensible sobre la postura de seguridad del objetivo evaluado. Su distribución está restringida a las partes autorizadas y debe manejarse como CONFIDENCIAL, utilizándose exclusivamente con fines de remediación.</p></section>`;
+  return _reportDoc('Informe de Evaluación de Seguridad · '+eng,cover,body);
+}
+function codeReportDoc(rep,jobId){
+  const date=new Date().toLocaleDateString('es',{year:'numeric',month:'long',day:'numeric'});
+  const sev=rep.severity_counts||{},list=rep.top_findings||[],risk=_risk(sev),sbom=rep.sbom_summary||{};
+  const sevRows=_SEVORDER.filter(s=>sev[s]).map(s=>`<tr><td>${_pill(s)}</td><td class="num">${sev[s]}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Sin hallazgos</td></tr>';
+  const rows=list.map((t,i)=>`<tr><td class="id">C-${String(i+1).padStart(3,'0')}</td><td>${_pill(t.severity)}</td><td>${esc(t.category||'—')}</td><td>${esc(t.kind||'—')}</td><td class="mono">${esc(t.file||'—')}${t.line?(':'+t.line):''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Sin hallazgos</td></tr>';
+  const ai=rep.ai_analysis?`<section class="sec"><h2>2. Análisis (Claude)</h2><pre style="border-left-color:#2563eb">${esc(rep.ai_analysis)}</pre><p class="muted" style="font-size:11px">Redactado por: ${esc(rep.ai_model||'—')} — sobre hallazgos saneados por el firewall (sin secretos reales).</p></section>`:'';
+  const n=ai?['3','4']:['2','3'];
+  const cover=_cover('Informe de Análisis de Código','Static Application Security Testing',
+    [['Job',jobId||'—'],['Fecha',date],['Lenguajes',Object.keys(rep.languages||{}).join(', ')||'—'],['Riesgo global',risk.es,risk.c]]);
+  const body=`
+    <section class="sec"><h2>1. Resumen ejecutivo</h2>
+      <p>El análisis estático de código para el trabajo <b>${esc(jobId||'')}</b> identificó <b>${list.length}</b> hallazgo(s). El código fue tratado como no confiable y <b>no fue ejecutado</b>. El nivel de riesgo global se determina como <b style="color:${risk.c}">${risk.es}</b>.</p>
+      <table class="dist"><thead><tr><th>Severidad</th><th>Cantidad</th></tr></thead><tbody>${sevRows}</tbody></table>
+      <p style="margin-top:8px"><b>Dependencias (SBOM):</b> ${esc(sbom.total||0)} · <b>Commit:</b> <span class="mono">${esc((rep.commit_sha||'—').slice(0,12))}</span> · <b>Fuente:</b> ${esc(rep.source_type||'—')}</p></section>
+    ${ai}
+    <section class="sec"><h2>${n[0]}. Hallazgos</h2>
+      <table><thead><tr><th>ID</th><th>Severidad</th><th>Categoría</th><th>Tipo</th><th>Ubicación</th></tr></thead><tbody>${rows}</tbody></table></section>
+    <section class="sec"><h2>${n[1]}. Aviso de confidencialidad</h2>
+      <p>Los valores sensibles detectados fueron redactados por el firewall antes de cualquier procesamiento por IA. Este informe es CONFIDENCIAL y su distribución está restringida.</p></section>`;
+  return _reportDoc('Informe de Análisis de Código · '+(jobId||''),cover,body);
+}
+function openPrintReport(html,fname){
+  const w=window.open('','_blank');
+  if(!w){ const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=(fname||'reporte-redteamai')+'.html'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('Descargado — abrilo e imprimí a PDF'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  const go=()=>{ try{ w.focus(); w.print(); }catch(e){} };
+  w.onload=go; setTimeout(go,600);
+}
+function _reportMeta(){ try{const r=collectRoE();return {engagement:r.engagement,scope_in:r.scope_in,scope_out:r.scope_out};}
+  catch(e){ return {engagement:$('engagement').value||'default',scope_in:[],scope_out:[]}; } }
+function downloadFinding(id){
+  const x=FINDINGS.find(f=>String(f.id)===String(id)); if(!x){ toast('Hallazgo no encontrado'); return; }
+  openPrintReport(pentestReportDoc([x],_reportMeta()),'hallazgo-'+id);
+}
+// Informe de CAMPAÑA server-side (hallazgos + recibos + alcance + actividad; secretos redactados).
+function openCampaignReport(){
+  const eng=$('engagement').value||'default';
+  window.open('/api/report?engagement='+encodeURIComponent(eng),'_blank','noopener');
+}
+async function downloadAllFindings(){
+  if(!FINDINGS.length){ toast('No hay hallazgos'); return; }
+  const meta=_reportMeta();
+  meta.chains=await graphChains(meta.engagement);   // suma las rutas de ataque del grafo al reporte
+  openPrintReport(pentestReportDoc(FINDINGS,meta),'reporte-'+(meta.engagement||'default'));
+}
+
+// ================= CÓDIGO EN SCOPE (análisis estático) =================
+function showModal(title,html){ $('umtitle').textContent=title; $('umbody').innerHTML=html; $('umodal').classList.add('open'); }
+function onCodeSrc(){ const zip=$('code_src').value==='zip_upload';
+  $('code_urlbox').style.display=zip?'none':''; $('code_filebox').style.display=zip?'':'none'; }
+async function submitCode(){
+  const src=$('code_src').value; $('code_msg').textContent='enviando…';
+  if(!$('engagement').value.trim()) $('engagement').value='default';   // el análisis pertenece a un engagement
+  const eng=$('engagement').value.trim();
+  try{
+    let d;
+    if(src==='zip_upload'){
+      const f=$('code_file').files[0]; if(!f){ $('code_msg').textContent='elegí un archivo'; return; }
+      const fd=new FormData(); fd.append('file',f); fd.append('source_type','zip_upload'); fd.append('engagement',eng);
+      d=await (await fetch('/api/code/upload',{method:'POST',body:fd})).json();
+    }else{
+      const url=$('code_url').value.trim(); if(!url){ $('code_msg').textContent='poné una URL'; return; }
+      d=await (await fetch('/api/code/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source_type:src,source_ref:url,engagement:eng})})).json();
+    }
+    if(!d.ok){ $('code_msg').textContent=d.error||'error'; return; }
+    $('code_msg').textContent='análisis '+d.job_id+' encolado';
+    loadCodeJobs(); [2500,6000,12000,20000].forEach(t=>setTimeout(loadCodeJobs,t));
+  }catch(e){ $('code_msg').textContent='error de red'; }
+}
+function _cbadge(s){ const run=['queued','acquiring','quarantined','scanning','static_analysis','sanitizing'].includes(s);
+  const col=s==='completed'?'var(--grn)':((s==='failed'||s==='rejected')?'var(--red)':(run?'var(--amb)':'var(--dim)'));
+  return `<span style="color:${col};font-weight:700">${esc(s)}</span>`; }
+async function loadCodeJobs(){
+  const eng=$('engagement').value.trim();
+  if(!eng){ $('code_jobs').innerHTML=''; return; }   // engagement nuevo/sin nombre → sin código
+  let d; try{ d=await (await fetch('/api/code/jobs?engagement='+encodeURIComponent(eng))).json(); }catch(e){ return; }
+  const js=(d&&d.jobs)||[];
+  if(!js.length){ $('code_jobs').innerHTML=''; return; }
+  $('code_jobs').innerHTML='<div class="code-jobs-h">Análisis de código</div>'+js.slice(0,8).map(j=>`
+    <div class="cjob"><div class="cjob-src" title="${esc(j.source_ref||'')}">${esc(j.source_type)} · <span class="mono">${esc((j.source_ref||'').slice(0,26))}</span></div>
+      <div class="cjob-r">${_cbadge(j.status)}${j.status==='completed'?` <button class="dl" onclick="openCodeReport('${esc(j.id)}')" title="Ver y descargar el reporte">ver reporte</button>`:''}</div></div>`).join('');
+}
+let _CODEREP=null;
+async function openCodeReport(id){
+  showModal('Reporte de código · '+id,'<div class="muted">Cargando…</div>');
+  let rep; try{ rep=await (await fetch('/api/code/jobs/'+id+'/report')).json(); }
+  catch(e){ $('umbody').innerHTML='<div class="muted">No pude cargar el reporte</div>'; return; }
+  if(rep.error){ $('umbody').innerHTML='<div class="muted">'+esc(rep.error)+'</div>'; return; }
+  _CODEREP={id,rep}; renderCodeReportModal();
+}
+function renderCodeReportModal(){
+  if(!_CODEREP) return; const {rep}=_CODEREP; const sev=rep.severity_counts||{};
+  const sevline=_SEVORDER.filter(s=>sev[s]).map(s=>`<span style="color:${_sm(s).c};font-weight:700">${_sm(s).es}: ${sev[s]}</span>`).join(' · ')||'sin hallazgos';
+  const top=(rep.top_findings||[]).map(t=>`<tr><td style="color:${_sm(t.severity).c}">${esc(t.severity)}</td><td>${esc(t.category)}</td><td class="mono" style="color:var(--dim)">${esc(t.file||'')}${t.line?(':'+t.line):''}</td></tr>`).join('');
+  const ai=rep.ai_analysis?`<div style="margin-top:8px"><b>Análisis (${esc(rep.ai_model||'IA')}):</b><pre style="white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:8px;font-size:11px;margin-top:4px">${esc(rep.ai_analysis)}</pre></div>`:'';
+  $('umbody').innerHTML=`
+    <div style="font-size:12px"><b>Severidad:</b> ${sevline}</div>
+    <div style="font-size:12px;margin-top:4px"><b>Lenguajes:</b> ${esc(Object.keys(rep.languages||{}).join(', ')||'—')} · <b>SBOM:</b> ${esc((rep.sbom_summary||{}).total||0)} deps</div>
+    <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><tr><th style="text-align:left;color:var(--dim)">Sev</th><th style="text-align:left;color:var(--dim)">Categoría</th><th style="text-align:left;color:var(--dim)">Ubicación</th></tr>${top||'<tr><td colspan=3 class="muted">Ninguno</td></tr>'}</table>
+    ${ai}
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="codeReportAI()" title="Que Claude redacte el análisis (sobre hallazgos saneados)">🧠 Escribir con IA (Claude)</button>
+      <button class="btn sec sm" onclick="downloadCodeReport()" title="Descargar el reporte profesional (imprimí a PDF)">⤓ Descargar (profesional)</button>
+    </div>`;
+}
+async function codeReportAI(){
+  if(!_CODEREP) return; const b=$('umbody');
+  const n=document.createElement('div'); n.className='muted'; n.textContent=' escribiendo el reporte con IA…'; b.appendChild(n);
+  try{ const r=await (await fetch('/api/code/jobs/'+_CODEREP.id+'/report?ai=1')).json(); _CODEREP.rep=r; renderCodeReportModal(); }
+  catch(e){ n.textContent=' error'; }
+}
+function downloadCodeReport(){ if(!_CODEREP) return; openPrintReport(codeReportDoc(_CODEREP.rep,_CODEREP.id),'reporte-codigo-'+_CODEREP.id); }
+async function delFinding(id){
+  if(!confirm('¿Borrar este finding? (falso positivo)')) return;
+  await fetch('/api/findings/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  toast('Finding borrado'); loadFindings(); health();
+}
+async function loadTools(){
+  const r=await (await fetch('/api/tools')).json();const t=r.tools||[];
+  $('pane-t').innerHTML=t.length?t.map(x=>`<div class="tool-i"><span class="u">×${x.uses}</span><b>${esc(x.name)}</b> <span style="color:var(--dim)">[${esc(x.lang)}]</span><br>${esc(x.description||'')}</div>`).join(''):'<div class="muted">Sin herramientas fabricadas aún.</div>';
+}
+function showTab(t){
+  ['f','g','c','t'].forEach(x=>{
+    const tab=$('tab-'+x), pane=$('pane-'+x);
+    if(tab) tab.classList.toggle('active', x===t);
+    if(pane) pane.style.display = x===t ? '' : 'none';
+  });
+  if(t==='g') loadGraph();
+  if(t==='c') loadCompliance();
+}
+
+// ---------- compliance (OWASP/CWE/PCI/ISO/Ley 25.326) ----------
+let COMPLIANCE=null;
+async function loadCompliance(){
+  const eng=$('engagement').value||'default';
+  const pane=$('pane-c'); if(!pane) return;
+  pane.innerHTML='<div class="muted">cargando compliance…</div>';
+  let d, st=200;
+  try{ const r=await fetch('/api/compliance?engagement='+encodeURIComponent(eng)); st=r.status; d=await r.json(); }
+  catch(e){ pane.innerHTML='<div class="muted">No se pudo cargar.</div>'; return; }
+  if(st===403){ pane.innerHTML='<div class="muted">No tenés acceso al mapeo de compliance de este engagement.</div>'; return; }
+  COMPLIANCE=d;
+  const s=d.summary||{}, a=d.attestation||{};
+  if(!s.total){ pane.innerHTML='<div class="muted">Sin hallazgos para mapear todavía.</div>'; return; }
+  const chips=o=>Object.entries(o||{}).map(([k,v])=>`<span class="cchip">${esc(k)} <b>${v}</b></span>`).join('');
+  let html='<div class="repbar"><button class="btn sec sm" onclick="downloadAttestation()">⤓ Descargar constancia</button></div>';
+  html+=`<div class="cbox"><div class="ctitle">${esc(a.title||'Compliance')}</div>
+    <div class="udim">${esc(a.date||'')} · ${s.total} hallazgo(s) · nivel ${esc(d.level)}</div>
+    <div class="cframes">${(a.frameworks||[]).map(f=>`<span class="cframe">${esc(f)}</span>`).join('')}</div></div>`;
+  html+='<h4 class="ch">Por OWASP Top 10</h4><div class="cchips">'+chips(s.by_owasp)+'</div>';
+  if(d.level==='full'){
+    html+='<h4 class="ch">Por PCI-DSS</h4><div class="cchips">'+chips(s.by_pci)+'</div>';
+    html+='<h4 class="ch">Por ISO 27001</h4><div class="cchips">'+chips(s.by_iso)+'</div>';
+    if(s.ley_25326_findings) html+='<div class="udim" style="margin-top:6px">Ley 25.326 (Art. 9 — Seguridad de los datos): <b style="color:var(--txt)">'+s.ley_25326_findings+'</b> hallazgo(s) tocan datos personales.</div>';
+  }
+  html+='<h4 class="ch">Por hallazgo</h4>';
+  html+=(s.mappings||[]).map(m=>`<div class="cmap"><div class="cmap-t">[${esc(m.severity||'?')}] ${esc(m.title||'')}</div>
+    <div class="cmap-r">${esc(m.owasp||'')} · ${esc((m.cwe||[]).join(', '))}${d.level==='full'?(' · '+esc(m.pci||'')+' · '+esc(m.iso||'')+(m.ley?' · Ley 25.326':'')):''}</div></div>`).join('');
+  pane.innerHTML=html;
+}
+function downloadAttestation(){ if(COMPLIANCE) openPrintReport(complianceDoc(COMPLIANCE),'constancia-'+(COMPLIANCE.engagement||'default')); }
+function complianceDoc(d){
+  const a=d.attestation||{}, s=d.summary||{}, full=d.level==='full';
+  const sev=Object.entries(a.by_severity||{}).map(([k,v])=>k+': '+v).join(' · ');
+  const head=full?'<th>Hallazgo</th><th>OWASP</th><th>CWE</th><th>PCI-DSS</th><th>ISO 27001</th><th>Ley 25.326</th>':'<th>Hallazgo</th><th>OWASP</th><th>CWE</th>';
+  const rows=(s.mappings||[]).map(m=>`<tr><td>[${esc(m.severity||'?')}] ${esc(m.title||'')}</td><td>${esc(m.owasp||'')}</td><td>${esc((m.cwe||[]).join(', '))}</td>${full?`<td>${esc(m.pci||'')}</td><td>${esc(m.iso||'')}</td><td>${m.ley?'Sí':'—'}</td>`:''}</tr>`).join('');
+  return `<div style="font-family:system-ui,Arial,sans-serif;color:#111;max-width:900px;margin:0 auto;padding:24px">
+    <h1 style="font-size:22px;margin:0">${esc(a.title||'Constancia')}</h1>
+    <p style="color:#555;margin:4px 0 12px">${esc(a.engagement||'')} · ${esc(a.date||'')}</p>
+    <p><b>Metodología:</b> ${esc(a.methodology||'')}</p>
+    <p><b>Hallazgos:</b> ${a.findings_total||0}${sev?(' ('+esc(sev)+')'):''}</p>
+    <p><b>Marcos evaluados:</b> ${(a.frameworks||[]).map(esc).join(', ')}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px" border="1" cellpadding="6"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+    <p style="color:#777;font-size:11px;margin-top:18px;border-top:1px solid #ccc;padding-top:10px">${esc(a.disclaimer||'')}</p>
+  </div>`;
+}
+
+// ---------- grafo de ataque ----------
+const GTYPE={finding:'⚑',endpoint:'🔗',host:'🖥',subdomain:'🖧',param:'⚙',token:'🎟',credential:'🔑',
+  secret:'🔑',user:'👤',role:'👑',service:'🛠',asset:'●',cookie:'🍪',key:'🔑',tenant:'🏢',file:'📄'};
+function gicon(t){ return GTYPE[t]||'●'; }
+function _splitNid(nid){ const i=(nid||'').indexOf(':'); return i<0?['asset',nid||'?']:[nid.slice(0,i),nid.slice(i+1)]; }
+function gchip(nid){ const p=_splitNid(nid); const k=p[1].length>18?p[1].slice(0,17)+'…':p[1];
+  return `<span class="gnode t-${esc(p[0])}" title="${esc(nid)}">${gicon(p[0])} ${esc(k)}</span>`; }
+function chainHtml(path){
+  const parts=[];
+  (path||[]).forEach((s,i)=>{ if(i>0) parts.push(`<span class="garrow">${esc(s.via||s.relation||'')} ▸</span>`);
+    parts.push(gchip(s.node)); });
+  return `<div class="chain">${parts.join('')}</div>`;
+}
+async function loadGraph(){
+  const eng=$('engagement').value||'';
+  if(!eng){ $('pane-g').innerHTML='<div class="muted">Elegí un engagement.</div>'; return; }
+  let d; try{ d=await (await fetch('/api/graph?engagement='+encodeURIComponent(eng))).json(); }
+  catch(e){ $('pane-g').innerHTML='<div class="muted">error</div>'; return; }
+  GRAPH=d; const s=d.summary||{}, chains=s.chains||[];
+  if(!(d.nodes||[]).length){ $('pane-g').innerHTML='<div class="muted">Sin grafo aún. El motor lo va llenando con <code>graph_link</code> durante el ataque (entidades y relaciones) para poder encadenar hallazgos.</div>'; return; }
+  const byType=Object.entries(s.by_type||{}).map(([k,v])=>`${gicon(k)} ${esc(k)}: ${v}`).join(' · ');
+  const chainsHtml = chains.length ? chains.map(chainHtml).join('') : '<div class="muted">Todavía sin cadenas hacia objetivos de alto valor (admin/token/credencial).</div>';
+  $('pane-g').innerHTML=`
+    <div class="repbar"><button class="btn sec sm" onclick="openGraphModal()">⤢ Ver diagrama</button></div>
+    <div class="gsum"><b>${s.nodes||0}</b> nodos · <b>${s.edges||0}</b> relaciones</div>
+    <div class="gsum2">${byType}</div>
+    <h3 style="margin-top:12px">Rutas de ataque</h3>
+    ${chainsHtml}`;
+}
+function graphSvg(nodes,edges){
+  const ORDER=['host','subdomain','service','endpoint','param','file','finding','secret','key','cookie','token','credential','user','tenant','role','asset'];
+  const cols={}; nodes.forEach(n=>{ (cols[n.ntype]=cols[n.ntype]||[]).push(n); });
+  const types=Object.keys(cols).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  const CW=158,RH=36,padX=10,padY=26; const pos={}; let maxRows=0;
+  types.forEach((t,ci)=>{ cols[t].forEach((n,ri)=>{ pos[n.nid]={x:padX+ci*CW+CW/2,y:padY+ri*RH+RH/2}; });
+    maxRows=Math.max(maxRows,cols[t].length); });
+  const W=padX*2+types.length*CW, H=padY*2+maxRows*RH+8;
+  const COL={finding:'#ff5c5c',token:'#ffb454',credential:'#ffb454',secret:'#ffb454',user:'#35c9e6',role:'#b78cff',endpoint:'#3ddc84',host:'#7e93ab',subdomain:'#7e93ab'};
+  const col=t=>COL[t]||'#7e93ab';
+  let e='';
+  (edges||[]).forEach(ed=>{ const a=pos[ed.src],b=pos[ed.dst]; if(!a||!b)return;
+    e+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#31435a" stroke-width="1.3" marker-end="url(#arr)"/>`;
+    e+=`<text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-2}" font-size="7.5" fill="#6b7d95" text-anchor="middle">${esc(ed.relation)}</text>`; });
+  let nds='';
+  (nodes||[]).forEach(n=>{ const p=pos[n.nid]; if(!p)return; const c=col(n.ntype);
+    const k=(n.nkey||'').length>17?n.nkey.slice(0,16)+'…':n.nkey;
+    nds+=`<rect x="${p.x-CW/2+8}" y="${p.y-11}" width="${CW-18}" height="22" rx="5" fill="#0f1b28" stroke="${c}" stroke-width="1.3"/>`+
+         `<text x="${p.x-CW/2+13}" y="${p.y+3.5}" font-size="9.5" fill="#d4dce8">${gicon(n.ntype)} ${esc(k)}</text>`; });
+  let hd=''; types.forEach((t,ci)=>{ hd+=`<text x="${padX+ci*CW+CW/2}" y="14" font-size="9" fill="#7e93ab" text-anchor="middle" font-weight="700">${esc((t||'').toUpperCase())}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#31435a"/></marker></defs>
+    ${hd}${e}${nds}</svg>`;
+}
+function openGraphModal(){ if(!GRAPH||!(GRAPH.nodes||[]).length){toast('Grafo vacío');return;}
+  showModal('Grafo de ataque · '+esc($('engagement').value||''),
+    `<div style="overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:6px">${graphSvg(GRAPH.nodes,GRAPH.edges)}</div>
+     <div class="udim" style="margin-top:8px;font-size:11px">Nodos por tipo (izq→der: superficie → hallazgos → secretos/tokens → usuarios → roles). Las flechas son las relaciones descubiertas.</div>`);
+}
+async function graphChains(eng){ try{ const d=await (await fetch('/api/graph?engagement='+encodeURIComponent(eng))).json(); return (d.summary||{}).chains||[]; }catch(e){ return []; } }
+
+// ---------- init ----------
+(async function(){
+  setPhases(); mshow('main');
+  // toggle de bloques de herramienta por delegación (funciona para replay y en vivo)
+  $('console').addEventListener('click', e=>{ const th=e.target.closest('.th');
+    if(th && th.parentNode && th.parentNode.classList.contains('toolblock')) th.parentNode.classList.toggle('collapsed'); });
+  try{ consoleMode=localStorage.getItem('rtai_cmode')||'detail'; }catch(e){}
+  await loadCats(); await loadEngagements();
+  try{ const last=localStorage.getItem('rtai_eng'); if(last) $('engagement').value=last; }catch(e){}
+  await loadRoE();
+  onCodeSrc(); loadCodeJobs();    // scope: análisis de código (fuente + jobs existentes)
+  setConsoleMode(consoleMode);   // sincroniza botones + bloques ya reproducidos
+  health(); setInterval(health,15000);
+})();
+</script>
+<script>
+/* ---------- menú de usuario: avatar → config / prompt / API · CI/CD (sin login: usuario único) ---------- */
+(function(){
+  let ME=null;
+  const $u=id=>document.getElementById(id);
+  function esc(s){return (''+(s==null?'':s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  async function loadUser(){
+    try{
+      const r=await fetch('/api/me');
+      ME=await r.json();
+      const email=ME.user.correo, name=ME.user.user||email;
+      $u('uavatar').textContent=((name||email)[0]||'?').toUpperCase();
+      $u('uemail').textContent=name;            // header (arriba a la derecha): NOMBRE, no el correo
+      $u('uname').textContent=name; $u('uemail2').textContent=email;
+      window.__ME_ID = +ME.user.id || 1;          // id del usuario (para leer el uso de su cuenta de Claude)
+      const adm=!!ME.user.is_admin;
+      document.querySelectorAll('.adminlink').forEach(a=>a.style.display=adm?'':'none');
+      const ab=$u('adminbar'); if(ab) ab.style.display = adm ? '' : 'none';  // sin admin: no ocupa fila
+      window.__admin=adm;
+      // "Arsenal" (herramientas fabricadas) es material interno → solo admins. El no-admin ve solo Hallazgos.
+      const tabT=document.getElementById('tab-t');
+      // Arsenal (herramientas internas) solo admins; Hallazgos y Grafo (entregables) los ven todos.
+      if(!adm){ if(tabT) tabT.style.display='none'; if(window.showTab) showTab('f'); }
+      // clave por-usuario para los engagements OCULTADOS (visual, localStorage) → re-filtrar la lista
+      window.__RTAI_UID = ME.user.correo || ME.user.id || 'x';
+      if(window.reconcileHiddenDeletes){ try{ await window.reconcileHiddenDeletes(); }catch(e){} }  // sana borrados viejos
+      if(window.loadEngagements){ const cur=(document.getElementById('engagement')||{}).value||''; window.loadEngagements(cur); }
+    }catch(e){}
+  }
+  window.toggleUserMenu=function(){ $u('udrop').classList.toggle('open'); };
+  document.addEventListener('click',e=>{ const m=$u('usermenu'); if(m&&!m.contains(e.target)) $u('udrop').classList.remove('open'); });
+  function modal(title,html,wide){ $u('umtitle').textContent=title; $u('umbody').innerHTML=html;
+    const box=$u('umodal').querySelector('.umbox'); if(box) box.classList.toggle('wide', !!wide);
+    $u('umodal').classList.add('open'); $u('udrop').classList.remove('open'); }
+  window.closeModal=()=>$u('umodal').classList.remove('open');
+  window.openConfig=function(){ const u=ME.user;
+    modal('Configuración', `
+      <label class="udim" style="text-transform:none;letter-spacing:0">Nombre (así te va a llamar la IA)</label>
+      <div style="display:flex;gap:8px;margin-top:2px">
+        <input id="cfgname" value="${esc(u.user)}" style="flex:1">
+        <button class="btn sm" onclick="saveName()">Guardar</button>
+      </div>
+      <div id="cfgmsg" class="udim" style="margin:6px 0 12px"></div>
+      <div class="urow"><span>Email</span><b>${esc(u.correo)}</b></div>
+      <div class="urow"><span>Número</span><b>${esc(u.numero||'—')}</b></div>
+      <div class="urow"><span>Cuenta de Claude</span><b><a href="/cuenta" style="color:var(--cy)">gestionar en /cuenta</a></b></div>`);
+  };
+  window.saveName=async function(){
+    const n=$u('cfgname').value.trim();
+    if(!n){ $u('cfgmsg').textContent='El nombre no puede estar vacío'; return; }
+    try{
+      const r=await fetch('/api/me/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:n})});
+      if(r.ok){ ME.user.user=n; $u('cfgmsg').textContent='Guardado ✓';
+        $u('uemail').textContent=n; $u('uname').textContent=n; $u('uavatar').textContent=(n[0]||'?').toUpperCase(); }
+      else $u('cfgmsg').textContent='No se pudo guardar';
+    }catch(e){ $u('cfgmsg').textContent='Error'; }
+  };
+  window.openPrompt=function(){
+    modal('Prompt general', `
+      <p class="udim">Contexto general de ESTA cuenta (qué es, a qué se dedica, info relevante que el sistema debe conocer). Es individual y privado de tu cuenta.</p>
+      <textarea id="pgtext" style="width:100%;min-height:190px">${esc(ME.prompt_general||'')}</textarea>
+      <div style="text-align:right;margin-top:10px"><button class="btn" onclick="savePrompt()">Guardar</button></div>
+      <div id="pgmsg" class="udim" style="margin-top:6px;text-align:right"></div>`);
+  };
+  window.savePrompt=async function(){
+    const t=$u('pgtext').value;
+    try{ await fetch('/api/me/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt_general:t})});
+      ME.prompt_general=t; $u('pgmsg').textContent='Guardado ✓'; }
+    catch(e){ $u('pgmsg').textContent='Error al guardar'; }
+  };
+  // ---- zona de API / CI-CD (API keys) ----
+  async function renderKeys(){
+    let d; try{ d=await (await fetch('/api/keys')).json(); }catch(e){ d={ok:false}; }
+    const wrap=$u('apiwrap'); if(!wrap) return;
+    const keys=((d&&d.keys)||[]).filter(k=>!k.revoked);
+    const list = keys.length ? keys.map(k=>`<div class="urow"><span>${esc(k.name||'key')} · <code>mor_${esc(k.prefix)}_…</code></span>
+        <b><button class="btn sm" onclick="revokeKey(${k.id})">Revocar</button></b></div>`).join('')
+      : '<div class="udim">Todavía no tenés API keys.</div>';
+    wrap.innerHTML = `
+      <p class="udim">Dispará análisis de código (SAST) desde tu CI/CD (GitHub Actions, GitLab, etc.) con una API key.</p>
+      <div style="display:flex;gap:8px;margin:8px 0"><input id="keyname" placeholder="nombre (ej: github-ci)" style="flex:1">
+        <button class="btn sm" onclick="createKey()">Crear key</button></div>
+      <div id="newkey"></div>
+      ${list}
+      <label style="margin-top:12px">Ejemplo</label>
+      <pre class="mono" style="white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:11px;overflow-x:auto">curl -X POST ${location.origin}/api/v1/scan \\
+  -H "Authorization: Bearer $MOROCHO_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"source_type":"github","source_ref":"org/repo"}'
+
+# resultado + gate para el build:
+curl ${location.origin}/api/v1/scan/&lt;scan_id&gt; -H "Authorization: Bearer $MOROCHO_KEY"
+#  → {"gate":"pass|fail","by_severity":{...}}</pre>`;
+  }
+  window.openApiKeys=function(){ modal('API · CI/CD', '<div id="apiwrap" class="udim">cargando…</div>'); renderKeys(); };
+  window.createKey=async function(){
+    const name=(($u('keyname')||{}).value||'ci').trim();
+    let d; try{ d=await (await fetch('/api/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})})).json(); }catch(e){ d={ok:false}; }
+    if(d&&d.ok){ const nk=$u('newkey'); if(nk) nk.innerHTML='<div class="e-limit" style="margin:6px 0"><div class="ls">Guardá esta key ahora (no se vuelve a mostrar):</div><code style="word-break:break-all;color:var(--amb)">'+esc(d.key)+'</code></div>'; }
+    else { const nk=$u('newkey'); if(nk) nk.innerHTML='<div class="udim">'+esc((d&&d.error)||'no se pudo crear')+'</div>'; }
+  };
+  window.revokeKey=async function(id){ try{ await fetch('/api/keys/'+id+'/revoke',{method:'POST'}); }catch(e){} renderKeys(); };
+  document.addEventListener('DOMContentLoaded', loadUser);
+})();
+</script>
+<script>
+(function(){
+  function up(){ var ei=document.getElementById('engagement'); var e=(ei&&ei.value)||'default'; var l=document.getElementById('planlink'); if(l) l.href='/plan?engagement='+encodeURIComponent(e); }
+  var ei=document.getElementById('engagement'); if(ei){ ei.addEventListener('input',up); ei.addEventListener('change',up); }
+  var es=document.getElementById('engSelect'); if(es){ es.addEventListener('change',function(){ setTimeout(up,60); }); }
+  up(); setInterval(up,2000);
+})();
+</script>
+</body>
+</html>

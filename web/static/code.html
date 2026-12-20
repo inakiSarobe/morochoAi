@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Análisis de código</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--panel2:#0d1117;--line:#30363d;--fg:#e6edf3;--dim:#9da7b3;
+  --cy:#39d3ff;--red:#ff6b6b;--ok:#3fb950;--warn:#d29922;--med:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim)}
+a{color:var(--cy)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin:8px 0}
+label{display:block;font-size:11px;color:var(--dim);margin-bottom:3px}
+input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  border-radius:6px;padding:8px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:6px;
+  padding:7px 12px;font-size:13px;cursor:pointer}
+.btn.p{background:var(--cy);color:#00232e;border-color:var(--cy);font-weight:600}
+.btn:hover{border-color:var(--cy)}
+table{width:100%;border-collapse:collapse;font-size:12.5px} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+.tag{font-family:ui-monospace,monospace;font-size:11px;color:var(--dim)}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.b-ok{background:rgba(63,185,80,.15);color:var(--ok)} .b-off{background:rgba(139,148,158,.15);color:var(--dim)}
+.b-run{background:rgba(88,166,255,.15);color:var(--med)} .b-rej{background:rgba(255,107,107,.15);color:var(--red)}
+.sev-critical{color:var(--red);font-weight:700}.sev-high{color:#ff9f43;font-weight:600}.sev-medium{color:var(--warn)}.sev-low{color:var(--dim)}
+.muted{color:var(--dim)} .tblwrap{overflow-x:auto} pre{white-space:pre-wrap;background:var(--panel2);
+  border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;overflow-x:auto}
+.expl{background:var(--panel2);border-left:3px solid var(--cy);border-radius:6px;padding:9px 12px;font-size:11.5px;color:var(--dim)}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:8px"><a href="/">← volver al panel</a></div>
+  <h1>Análisis de código <span class="muted" style="font-size:12px">scope <code>code</code></span></h1>
+  <div class="expl">El código que subís se trata como <b>100% no confiable</b>: entra en quarantine, se analiza
+    (secretos, dependencias/SBOM, patrones peligrosos) y <b>NO se ejecuta</b> (el análisis dinámico requiere
+    microVM y está deshabilitado). El reporte lo escribe <b>Claude</b>, que recibe los hallazgos <b>saneados</b>
+    por el firewall — nunca tus secretos reales. <span id="plan"></span></div>
+
+  <h2>Nuevo análisis</h2>
+  <div class="panel">
+    <div class="grid">
+      <div><label>Fuente</label>
+        <select id="src" onchange="onSrc()">
+          <option value="repository_url">Repository URL</option>
+          <option value="github">GitHub</option>
+          <option value="gitlab">GitLab</option>
+          <option value="zip_upload">Subir ZIP</option>
+        </select></div>
+      <div id="urlbox"><label>URL del repositorio (https)</label>
+        <input id="url" placeholder="https://github.com/org/repo.git" autocomplete="off"></div>
+      <div id="filebox" style="display:none"><label>Archivo ZIP</label><input id="file" type="file" accept=".zip,.tar,.tgz,.gz"></div>
+    </div>
+    <div style="margin-top:10px"><button class="btn p" onclick="submitJob()">Analizar</button>
+      <span id="msg" class="muted" style="margin-left:10px"></span></div>
+  </div>
+
+  <h2>Trabajos <button class="btn" style="float:right;font-size:11px" onclick="loadJobs()">↻</button></h2>
+  <div class="panel"><div class="tblwrap"><div id="jobs"><div class="muted">Cargando…</div></div></div></div>
+
+  <div id="detail"></div>
+</div>
+
+<script>
+const $=s=>document.getElementById(s);
+const esc=s=>(''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function onSrc(){const u=$('src').value==='zip_upload';$('urlbox').style.display=u?'none':'';$('filebox').style.display=u?'':'none';}
+
+async function loadCaps(){
+  try{const d=await(await fetch('/api/code/capabilities')).json();
+    $('plan').textContent=` · plan ${d.plan}: `+(d.caps||[]).join(', ');}catch(e){}
+}
+function stBadge(s){const m={completed:'b-ok',failed:'b-rej',rejected:'b-rej'};
+  const cls=m[s]|| (s==='queued'||s==='acquiring'||s==='scanning'||s==='static_analysis'||s==='sanitizing'?'b-run':'b-off');
+  return `<span class="badge ${cls}">${esc(s)}</span>`;}
+
+async function loadJobs(){
+  let d;try{d=await(await fetch('/api/code/jobs')).json();}catch(e){$('jobs').innerHTML='<div class="muted">error</div>';return;}
+  const js=d.jobs||[];
+  if(!js.length){$('jobs').innerHTML='<div class="muted">Sin trabajos todavía.</div>';return;}
+  let h='<table><tr><th>Fuente</th><th>Ref</th><th>Estado</th><th>Findings</th><th></th></tr>';
+  h+=js.map(j=>`<tr><td>${esc(j.source_type)}</td><td class="tag">${esc((j.source_ref||'').slice(0,48))}</td>
+    <td>${stBadge(j.status)}</td><td>${esc(j.findings_count||0)}</td>
+    <td><button class="btn" onclick="viewJob('${esc(j.id)}')">Ver</button></td></tr>`).join('');
+  $('jobs').innerHTML=h+'</table>';
+}
+
+async function submitJob(){
+  const src=$('src').value; $('msg').textContent='enviando…';
+  try{
+    let d;
+    if(src==='zip_upload'){
+      const f=$('file').files[0]; if(!f){$('msg').textContent='elegí un archivo';return;}
+      const fd=new FormData(); fd.append('file',f); fd.append('source_type','zip_upload');
+      d=await(await fetch('/api/code/upload',{method:'POST',body:fd})).json();
+    }else{
+      const url=$('url').value.trim(); if(!url){$('msg').textContent='poné una URL';return;}
+      d=await(await fetch('/api/code/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({source_type:src,source_ref:url})})).json();
+    }
+    if(!d.ok){$('msg').textContent=d.error||'error';return;}
+    $('msg').textContent='job '+d.job_id+' encolado';
+    loadJobs(); setTimeout(loadJobs,2000); setTimeout(loadJobs,5000);
+  }catch(e){$('msg').textContent='error de red';}
+}
+
+async function viewJob(id){
+  $('detail').innerHTML='<div class="panel muted">Cargando reporte…</div>';
+  let rep,fnd;
+  try{ rep=await(await fetch(`/api/code/jobs/${id}/report`)).json(); }
+  catch(e){ $('detail').innerHTML='<div class="panel muted">No pude cargar</div>'; return; }
+  if(rep.error){ $('detail').innerHTML=`<div class="panel muted">${esc(rep.error)}</div>`; return; }
+  try{ fnd=await(await fetch(`/api/code/jobs/${id}/findings`)).json(); }catch(e){ fnd={}; }
+  const sev=rep.severity_counts||{};
+  const sevline=['critical','high','medium','low','info'].filter(s=>sev[s]).map(s=>`<span class="sev-${s}">${s}: ${sev[s]}</span>`).join(' · ')||'sin hallazgos';
+  const top=(rep.top_findings||[]).map(t=>`<tr><td class="sev-${t.severity}">${esc(t.severity)}</td>
+    <td>${esc(t.category)}</td><td class="tag">${esc(t.kind)}</td><td class="tag">${esc(t.file||'')}${t.line?(':'+t.line):''}</td></tr>`).join('');
+  const sbom=rep.sbom_summary||{};
+  $('detail').innerHTML=`<h2>Reporte · ${esc(id)}</h2>
+    <div class="panel">
+      <div><b>Severidad:</b> ${sevline}</div>
+      <div style="margin-top:6px"><b>Lenguajes:</b> ${esc(Object.keys(rep.languages||{}).join(', ')||'—')}
+        · <b>SBOM:</b> ${esc(sbom.total||0)} deps · <b>Dinámico:</b> ${rep.dynamic&&rep.dynamic.executed?'ejecutado':'no ejecutado'}
+        ${rep.commit_sha?(' · <span class="tag">'+esc(rep.commit_sha.slice(0,12))+'</span>'):''}</div>
+      <h2 style="margin-top:14px">Hallazgos principales</h2>
+      <div class="tblwrap"><table><tr><th>Sev</th><th>Categoría</th><th>Tipo</th><th>Ubicación</th></tr>${top||'<tr><td class="muted" colspan=4>Ninguno</td></tr>'}</table></div>
+      <div style="margin-top:12px"><button class="btn" onclick="aiAnalyze('${esc(id)}')">🧠 Escribir reporte con IA (Claude)</button>
+        <span id="aimsg" class="muted"></span></div>
+      <div id="aiout"></div>
+    </div>`;
+}
+
+async function aiAnalyze(id){
+  $('aimsg').textContent=' escribiendo el reporte…';
+  try{ const r=await(await fetch(`/api/code/jobs/${id}/report?ai=1`)).json();
+    const mdl=r.ai_model||'';
+    $('aimsg').textContent=mdl?(' redactado por: '+mdl):'';
+    $('aiout').innerHTML=r.ai_analysis?('<pre>'+esc(r.ai_analysis)+'</pre>')
+      :'<div class="muted">La IA no está disponible (conectá tu cuenta Claude en /cuenta).</div>';
+  }catch(e){ $('aimsg').textContent=' error'; }
+}
+
+loadCaps(); loadJobs(); onSrc();
+setInterval(loadJobs, 8000);
+</script>
+</body>
+</html>

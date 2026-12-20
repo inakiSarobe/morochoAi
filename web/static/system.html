@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Sistema</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;--cream:#ffffe6;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 60px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0;color:var(--cream)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:7px 13px;font-family:var(--mono);font-size:12px}
+  .btn:hover{filter:brightness(1.15)} .btn.p{background:#12351f;border-color:#1c6b3f;color:#8ef0b6;font-weight:700}
+  .btn.sm{padding:4px 9px;font-size:11px}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .sumbar{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
+  .pill{border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;background:var(--panel)}
+  .pill b{font-size:14px} .pill.up b{color:var(--grn)} .pill.down b{color:var(--red)} .pill.warn b{color:var(--amb)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--dim);border-radius:9px;padding:12px}
+  .card.s-up{border-left-color:var(--grn)} .card.s-down{border-left-color:var(--red)} .card.s-warn{border-left-color:var(--amb)}
+  .ch{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--cream)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+  .s-up .dot{background:var(--grn);box-shadow:0 0 6px rgba(61,220,132,.6)} .s-down .dot{background:var(--red);box-shadow:0 0 6px rgba(255,92,92,.6)} .s-warn .dot{background:var(--amb)}
+  .cd{color:var(--dim);font-size:11.5px;margin:6px 0 0;line-height:1.5;word-break:break-word}
+  .ca{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .cmd{display:flex;gap:6px;align-items:center;width:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+  .cmd code{flex:1;font-size:10.5px;color:var(--amb);word-break:break-all}
+  .hint{color:var(--dim);font-size:10px;width:100%;margin-top:2px}
+  .st-down{color:var(--red)} .st-warn{color:var(--amb)} .st-up{color:var(--grn)}
+  .switch{position:relative;display:inline-block;width:46px;height:24px;flex:0 0 auto}
+  .switch input{opacity:0;width:0;height:0}
+  .sl{position:absolute;cursor:pointer;inset:0;background:#2a3446;border:1px solid var(--line);border-radius:24px;transition:.2s}
+  .sl:before{content:"";position:absolute;height:18px;width:18px;left:2px;top:2px;background:var(--dim);border-radius:50%;transition:.2s}
+  .switch input:checked+.sl{background:#12351f;border-color:#1c6b3f}
+  .switch input:checked+.sl:before{transform:translateX(21px);background:var(--grn)}
+  .field{display:flex;align-items:center;gap:8px;margin:7px 0}
+  .field label{width:92px;color:var(--dim);font-size:11px;flex:0 0 auto}
+  .inp{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:12px}
+  .inp:disabled{opacity:.55}
+  .laicard{max-width:560px}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--cy);color:var(--txt);padding:9px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw}
+  .toast.show{opacity:1}
+  .maint{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.2em;width:1.2em;vertical-align:-0.25em;border-radius:4px;margin-right:5px">morocho<span class="a">Ai</span> · Sistema</h1>
+  <a href="/">← volver</a> <a href="/cuenta">cuenta claude</a> <a href="/quality">quality</a> <a href="/observatorio">observatorio</a>
+  <button class="btn sm" onclick="load()">↻ Refrescar</button>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap">
+  <div class="sumbar" id="sumbar"></div>
+
+  <h2>IA local · usar o no</h2>
+  <div class="card laicard" id="laiCard">
+    <div class="ch"><span class="dot" id="laiDot"></span> IA local (Ollama) — apoyo
+      <label class="switch" title="Activar / desactivar la IA local">
+        <input type="checkbox" id="laiToggle" onchange="laiToggle()"><span class="sl"></span>
+      </label>
+    </div>
+    <div class="cd" id="laiState">cargando…</div>
+    <div id="laiCfg" style="display:none;margin-top:10px">
+      <div class="field"><label>Modelo</label><input id="laiModel" class="inp" placeholder="qwen3:8b"></div>
+      <div class="field"><label>num_ctx</label><input id="laiCtx" class="inp" type="number" min="512" step="512"></div>
+      <div class="field"><label>timeout (s)</label><input id="laiTo" class="inp" type="number" min="5"></div>
+      <div class="field"><label>URL</label><input id="laiUrl" class="inp" disabled title="Se resuelve desde config.json / RTAI_GATEWAY"></div>
+      <div class="ca">
+        <button class="btn p sm" onclick="laiSave()">Guardar</button>
+        <button class="btn sm" onclick="runAction('ollama_ping',this)">Probar Ollama</button>
+      </div>
+      <div class="hint">La IA local hace tareas de <b>apoyo</b>: resúmenes, lectura de archivos y el juez de calidad. El <b>motor del pentest</b> siempre es tu cuenta de Claude.</div>
+    </div>
+    <div id="laiOff" style="display:none;margin-top:8px" class="hint">
+      IA local <b>desactivada</b>: todas las tareas (incluidas las de apoyo) usan tu IA principal — la cuenta de Claude que conectaste en <a href="/cuenta">🔌 Cuenta</a>. El pentest funciona igual.
+    </div>
+  </div>
+
+  <h2>Estado de los subsistemas</h2>
+  <div class="grid" id="grid"><div class="cd">cargando…</div></div>
+
+  <h2>Mantenimiento</h2>
+  <div class="maint">
+    <button class="btn sm" onclick="runAction('session_gc',this)">Limpiar sesiones expiradas</button>
+    <button class="btn sm" onclick="runAction('metrics_backfill',this)">Rellenar métricas de jobs</button>
+    <button class="btn sm" onclick="runAction('db_integrity',this)">Verificar integridad DB</button>
+    <button class="btn sm" onclick="runAction('attack_embeddings',this)">Construir embeddings ATT&CK</button>
+    <button class="btn sm" onclick="runAction('ollama_ping',this)">Probar Ollama</button>
+  </div>
+  <p class="hint" style="width:auto;margin-top:8px">Los servicios del <b>host</b> (abrir Burp, prender Ollama) no se lanzan desde acá — el panel te da el comando exacto para correr en tu terminal.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const ACT_LABEL={db_integrity:'Verificar',attack_embeddings:'Construir',ollama_ping:'Probar',session_gc:'Limpiar',metrics_backfill:'Rellenar',host_burp:'▶ Abrir Burp',host_ollama:'▶ Reparar Ollama'};
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+function copyCmd(c){ try{ navigator.clipboard.writeText(c); toast('Comando copiado'); }catch(e){ toast('Copialo manualmente'); } }
+
+async function load(){
+  let d; try{ const r=await fetch('/api/system/status'); if(r.status===401||r.status===403){ location.href='/'; return; } d=await r.json(); }
+  catch(e){ $('grid').innerHTML='<div class="cd st-down">No se pudo cargar el estado.</div>'; return; }
+  const s=d.summary||{};
+  $('sumbar').innerHTML=`<span class="pill up">up <b>${s.up||0}</b></span>`
+    +`<span class="pill warn">warn <b>${s.warn||0}</b></span>`
+    +`<span class="pill down">down <b>${s.down||0}</b></span>`
+    +`<span class="pill">total <b>${s.total||0}</b></span>`;
+  $('gen').textContent='actualizado '+new Date((d.generated_at||0)*1000).toLocaleTimeString();
+  $('grid').innerHTML=(d.subsystems||[]).map(x=>{
+    const cls={up:'s-up',down:'s-down',warn:'s-warn'}[x.status]||'';
+    const st={up:'st-up',down:'st-down',warn:'st-warn'}[x.status]||'';
+    let actions='';
+    if(x.action) actions+=`<button class="btn p sm" onclick="runAction('${esc(x.action)}',this)">${esc(ACT_LABEL[x.action]||'Ejecutar')}</button>`;
+    if(x.host_cmd) actions+=`<div class="cmd"><code>${esc(x.host_cmd)}</code><button class="btn sm" onclick="copyCmd('${esc(x.host_cmd).replace(/'/g,"\\'")}')">copiar</button></div>`
+      +`<div class="hint">Servicio del host — corré esto en tu terminal.</div>`;
+    return `<div class="card ${cls}"><div class="ch"><span class="dot"></span> ${esc(x.name)} <span class="${st}" style="margin-left:auto;font-size:10px;text-transform:uppercase">${esc(x.status)}</span></div>
+      <div class="cd">${esc(x.detail||'')}</div>
+      ${actions?`<div class="ca">${actions}</div>`:''}</div>`;
+  }).join('')||'<div class="cd">sin datos</div>';
+}
+async function runAction(name,btn){
+  if(btn){ btn.disabled=true; }
+  try{
+    const r=await fetch('/api/system/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:name})});
+    const d=await r.json();
+    toast(d.ok?('✓ '+(d.msg||'listo')):('✖ '+(d.error||'falló')));
+  }catch(e){ toast('✖ error de red'); }
+  if(btn){ btn.disabled=false; }
+  setTimeout(load, 600);
+}
+// ---- IA local: toggle + zona de config (endpoints /api/system/local-ai) ----
+function laiRender(d){
+  const on=!!d.enabled;
+  $('laiToggle').checked=on;
+  $('laiCfg').style.display=on?'block':'none';
+  $('laiOff').style.display=on?'none':'block';
+  const card=$('laiCard'); card.classList.remove('s-up','s-down','s-warn');
+  if(!on){ card.classList.add('s-warn'); $('laiState').textContent='Desactivada — las tareas de apoyo las hace tu cuenta de Claude.'; }
+  else if(d.up){ card.classList.add('s-up'); $('laiState').textContent='Activada y conectada · '+esc(d.model||'')+' · '+esc(d.url||''); }
+  else { card.classList.add('s-down'); $('laiState').textContent='Activada, pero Ollama no responde — probá "Probar Ollama" o arrancalo en tu host.'; }
+}
+async function laiLoad(){
+  try{ const r=await fetch('/api/system/local-ai'); if(!r.ok) return; const d=await r.json();
+    $('laiModel').value=d.model||''; $('laiCtx').value=d.num_ctx||''; $('laiTo').value=d.timeout_s||''; $('laiUrl').value=d.url||'';
+    laiRender(d);
+  }catch(e){}
+}
+async function laiToggle(){
+  const en=$('laiToggle').checked;
+  try{ const r=await fetch('/api/system/local-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:en})});
+    const d=await r.json();
+    if(!d.ok){ toast('✖ '+(d.error||'falló')); $('laiToggle').checked=!en; return; }
+    toast(en?'✓ IA local activada':'✓ IA local desactivada'); laiRender(d);
+  }catch(e){ toast('✖ error de red'); $('laiToggle').checked=!en; }
+}
+async function laiSave(){
+  const body={model:$('laiModel').value.trim()};
+  const c=parseInt($('laiCtx').value,10); if(c) body.num_ctx=c;
+  const t=parseInt($('laiTo').value,10); if(t) body.timeout_s=t;
+  try{ const r=await fetch('/api/system/local-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json(); toast(d.ok?'✓ guardado':'✖ '+(d.error||'falló')); if(d.ok) laiRender(d);
+  }catch(e){ toast('✖ error de red'); }
+}
+laiLoad();
+load();
+setInterval(load, 20000);   // auto-refresh cada 20s
+</script>
+</body>
+</html>

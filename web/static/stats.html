@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morochoAi · Estadísticas</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121722;--panel2:#0e131c;--line:#1e2735;--txt:#c9d4e5;--dim:#7386a0;
+    --grn:#3ddc84;--red:#ff5c5c;--cy:#35c9e6;--amb:#ffb454;--vio:#b78cff;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;padding:0 0 40px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,#0e131c,#141b28);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0} header h1 .r{color:var(--red)} header h1 .a{color:var(--cy)}
+  a{color:var(--cy);text-decoration:none} a:hover{text-decoration:underline}
+  .btn{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 12px;font-family:var(--mono);font-size:12px}
+  .gen{color:var(--dim);font-size:11px;margin-left:auto}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  .disc{background:#1a1408;border:1px solid #6b5010;color:#e8c877;border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cy);margin:22px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card.big{border-color:#2a3a52}
+  .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:26px;font-weight:700;margin-top:4px}
+  .card .v.grn{color:var(--grn)} .card .v.amb{color:var(--amb)} .card .v.cy{color:var(--cy)} .card .v.vio{color:var(--vio)}
+  .card .s{font-size:11px;color:var(--dim);margin-top:3px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:400;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .bars{display:flex;flex-direction:column;gap:4px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:11px}
+  .bar .bl{flex:0 0 62px;color:var(--dim);text-align:right}
+  .bar .track{flex:1;background:var(--panel2);border-radius:4px;height:16px;overflow:hidden;border:1px solid var(--line)}
+  .bar .fill{height:100%;background:linear-gradient(90deg,#1c6b3f,var(--grn));border-radius:4px 0 0 4px;min-width:2px}
+  .bar .bv{flex:0 0 74px;color:var(--txt)}
+  .muted{color:var(--dim);text-align:center;padding:30px 0}
+  /* uso de Claude: ventana de 5 h (prominente) + semana */
+  .cl5{background:var(--panel);border:1px solid #2a3a52;border-radius:10px;padding:14px 16px}
+  .cl5 .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .cl5 .big{font-size:34px;font-weight:700}
+  .cl5 .lab{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .cl5 .trk{height:16px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:8px 0 4px}
+  .cl5 .trk>i{display:block;height:100%;border-radius:8px}
+  .cl5 .trk.sm{height:9px}
+  .cl5 .rs{font-size:11px;color:var(--dim)} .cl5 .rs b{color:var(--amb)}
+  .cl5 .acc{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+  @media(max-width:600px){
+    header{padding:10px 12px;gap:8px} header h1{font-size:14px;width:100%}
+    .wrap{padding:12px 10px} .gen{margin-left:0;width:100%}
+    input,select,button,.btn{font-size:16px} .btn{padding:8px 12px}
+    .cards{gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .card .v{font-size:22px}
+    h2{margin:18px 0 8px} .bar .bl{flex:0 0 72px} .bar .bv{flex:0 0 78px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon.ico" alt="" style="height:1.25em;width:1.25em;vertical-align:-0.28em;border-radius:4px;margin-right:5px">morocho<span class="a">.ai</span> · Estadísticas</h1>
+  <a href="/">← volver al panel</a>
+  <button class="btn" onclick="load()">↻ actualizar</button>
+  <a class="btn" href="/api/export/allchats" download="allchats.db" title="Todas las charlas en SQLite para análisis de datos">⬇ allchats.db</a>
+  <span class="gen" id="gen"></span>
+</header>
+<div class="wrap" id="wrap"><div class="muted">Cargando…</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+function money(x){x=+x||0;return '$'+(Math.abs(x)<1?x.toFixed(4):x.toFixed(2));}
+function tsec(s){s=+s||0;return s<60?s.toFixed(1)+'s':(s/60).toFixed(1)+' min';}
+function num(n){n=+n||0;if(n>=1e6)return (n/1e6).toFixed(2)+'M';if(n>=1e3)return (n/1e3).toFixed(1)+'k';return ''+n;}
+function esc(s){return (''+(s==null?'':s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function card(k,v,cls,s){return `<div class="card ${cls&&cls.big?'big':''}"><div class="k">${esc(k)}</div><div class="v ${cls&&cls.color||''}">${v}</div>${s?`<div class="s">${esc(s)}</div>`:''}</div>`;}
+
+function bars(rows, valFn, labFn, fmtFn){
+  if(!rows||!rows.length) return '<div class="muted">Sin datos todavía.</div>';
+  const max=Math.max(...rows.map(valFn),0.0000001);
+  return '<div class="bars">'+rows.map(r=>{
+    const v=valFn(r); const pct=Math.max(2,Math.round(v/max*100));
+    return `<div class="bar"><span class="bl">${esc(labFn(r))}</span><span class="track"><span class="fill" style="width:${pct}%"></span></span><span class="bv">${fmtFn(r)}</span></div>`;
+  }).join('')+'</div>';
+}
+
+async function load(){
+  let d;
+  try{ d=await (await fetch('/api/stats')).json(); }
+  catch(e){ $('#wrap').innerHTML='<div class="muted">No pude cargar /api/stats</div>'; return; }
+  $('#gen').textContent='generado '+(d.generated_at||'').replace('T',' ').slice(0,19)+' UTC';
+  const t=d.totals||{}, pi=d.per_interaction||{}, r=d.rates||{}, pr=d.projection||{}, ef=d.efficiency||{};
+
+  let h='';
+  h+=`<div class="disc">⚠ El costo es una <b>estimación equivalente a API</b>. En Claude Pro/Max no se factura por token: tu costo real es el precio del plan mientras estés dentro de los límites. Estos números miden <b>solo morochoAi</b>.</div>`;
+
+  // ---- uso REAL de Claude (ventana de 5 h + semana), se completa async: el scrape tarda ----
+  h+='<h2>Uso de Claude · ventana de 5 h <button class="btn" style="margin-left:8px;padding:2px 8px;font-size:10px" onclick="loadClaude(true)" title="Volver a leer /usage ahora (si no, usa el cache de 5 min)">↻ leer ahora</button> <a href="/cuenta" style="font-size:10px;text-transform:none;letter-spacing:0;margin-left:6px">gestionar cuentas →</a></h2>';
+  h+='<div class="cl5" id="cl5"><div class="rs">leyendo el uso de tu cuenta de Claude…</div></div>';
+
+  // ---- KPIs principales ----
+  h+='<h2>Lo principal</h2><div class="cards">';
+  h+=card('Costo / hora activa', money(r.cost_per_active_hour), {big:1,color:'grn'}, 'burn rate (mientras ataca)');
+  h+=card('Costo / interacción', money(pi.cost_avg), {big:1,color:'amb'}, 'promedio (pregunta+respuesta)');
+  h+=card('Tiempo / respuesta', tsec(pi.dur_avg_s), {big:1,color:'cy'}, 'mediana '+tsec(pi.dur_median_s));
+  h+=card('Proyección mensual 24/7', money(pr.month_24_7), {big:1,color:'vio'}, 'si corriera sin parar');
+  h+='</div>';
+
+  // ---- resumen ----
+  h+='<h2>Resumen</h2><div class="cards">';
+  h+=card('Interacciones', t.interactions||0);
+  h+=card('Costo total (est.)', money(t.cost_usd));
+  h+=card('Tokens totales', num(t.tokens));
+  h+=card('Horas de trabajo activo', (t.active_hours||0).toFixed(2)+' h');
+  h+=card('Días con actividad', t.days_active||0);
+  h+=card('Ventana (reloj)', (t.span_hours||0).toFixed(1)+' h');
+  h+='</div>';
+
+  // ---- por interacción ----
+  h+='<h2>Por interacción (pregunta + respuesta)</h2><div class="cards">';
+  h+=card('Costo promedio', money(pi.cost_avg));
+  h+=card('Costo mediana', money(pi.cost_median));
+  h+=card('Costo P95', money(pi.cost_p95), {color:'red'});
+  h+=card('Tiempo promedio', tsec(pi.dur_avg_s));
+  h+=card('Tiempo mediana', tsec(pi.dur_median_s));
+  h+=card('Tiempo P95', tsec(pi.dur_p95_s), {color:'red'});
+  h+=card('Turnos internos promedio', (pi.turns_avg||0).toFixed(1));
+  h+=card('Tokens promedio', num(pi.tokens_avg));
+  h+='</div>';
+
+  // ---- ritmo y proyección ----
+  h+='<h2>Ritmo y proyección</h2><div class="cards">';
+  h+=card('$ / hora activa', money(r.cost_per_active_hour), 0, 'trabajando');
+  h+=card('$ / hora de reloj', money(r.cost_per_calendar_hour), 0, 'incluye tiempo ocioso');
+  h+=card('$ / día (promedio)', money(r.cost_per_day_avg), 0, 'días con actividad');
+  h+=card('Proyección día 24/7', money(pr.day_24_7));
+  h+=card('Mes 24/7', money(pr.month_24_7), {color:'vio'});
+  h+=card('Mes 12h/día', money(pr.month_12h));
+  h+=card('Mes 8h/día', money(pr.month_8h));
+  h+='</div>';
+
+  // ---- eficiencia ----
+  h+='<h2>Eficiencia ($ / interacción por ventana)</h2><div class="cards">';
+  [['Última hora','last_1h'],['Últimas 24h','last_24h'],['Últimos 7 días','last_7d'],['Últimos 30 días','last_30d']].forEach(([lab,k])=>{
+    const w=ef[k]||{}; h+=card(lab, money(w.cost_avg), 0, (w.interactions||0)+' interac · '+money(w.cost)+' total');
+  });
+  h+='</div>';
+
+  // ---- charts ----
+  h+='<h2>Costo por hora (últimas 24h) · Costo por día (últimos 30d)</h2><div class="grid2">';
+  h+='<div class="panel">'+bars(d.by_hour,r0=>r0.cost,r0=>r0.label,r0=>money(r0.cost)+' · '+r0.count)+'</div>';
+  h+='<div class="panel">'+bars(d.by_day,r0=>r0.cost,r0=>r0.label.slice(5),r0=>money(r0.cost)+' · '+r0.count)+'</div>';
+  h+='</div>';
+
+  // ---- por engagement / modelo ----
+  h+='<h2>Por engagement · Por modelo</h2><div class="grid2">';
+  h+='<div class="panel">'+tableGroup(d.by_engagement)+'</div>';
+  h+='<div class="panel">'+tableGroup(d.by_model)+'</div>';
+  h+='</div>';
+
+  // ---- herramientas activas: lo que corre ahora + arsenal + ranking de uso ----
+  const ac=d.active||{};
+  h+='<h2>Herramientas activas</h2><div class="cards">';
+  h+=card('Trabajos corriendo', ac.running_jobs||0, {color:(ac.running_jobs?'grn':'')}, 'en cola o ejecutando ahora');
+  h+=card('Arsenal', ac.arsenal_tools||0, {color:'vio'}, 'herramientas fabricadas disponibles');
+  h+=card('Herramientas distintas usadas', (d.by_tool||[]).length, {color:'cy'}, 'en el historial');
+  h+='</div>';
+  h+='<div class="panel" style="margin-top:12px">';
+  if((d.by_tool||[]).length){
+    h+='<table><tr><th>Herramienta (más usadas)</th><th class="num">Llamadas</th></tr>'+
+       d.by_tool.map(x=>`<tr><td>${esc(x.tool)}</td><td class="num">${x.calls}</td></tr>`).join('')+'</table>';
+  } else h+='<div class="muted">Sin datos todavía.</div>';
+  h+='</div>';
+
+  // ---- éxito ----
+  const su=d.success||{};
+  h+='<h2>Resultado de las interacciones</h2><div class="cards">';
+  h+=card('Éxito', su.success||0, {color:'grn'});
+  h+=card('Fallidas', su.failed||0, {color:'red'});
+  h+=card('Canceladas', su.cancelled||0, {color:'amb'});
+  h+=card('Costo / éxito', money(su.cost_per_success));
+  h+='</div>';
+
+  $('#wrap').innerHTML=h;
+  loadClaude(false);
+}
+
+// Uso de Claude: % real de /usage de cada cuenta del usuario (la ★ primaria en grande).
+let UID=0, CL_BUSY=false;
+function clColor(p){ return p>=90?'var(--red)':(p>=70?'var(--amb)':'var(--cy)'); }
+function clTrack(p, sm){ p=Math.max(0,Math.min(100,Math.round(+p||0)));
+  return `<div class="trk${sm?' sm':''}"><i style="width:${Math.max(2,p)}%;background:${clColor(p)}"></i></div>`; }
+async function loadClaude(force){
+  const box=document.getElementById('cl5'); if(!box||CL_BUSY) return; CL_BUSY=true;
+  try{
+    if(!UID){ try{ const me=await (await fetch('/api/me')).json(); UID=+((me.user||{}).id)||1; }catch(e){ UID=1; } }
+    let accs=[];
+    try{ accs=((await (await fetch('/api/admin/claude/accounts?user_id='+UID)).json()).accounts)||[]; }catch(e){}
+    if(!accs.length){ box.innerHTML='<div class="rs">Todavía no conectaste una cuenta de Claude. <a href="/cuenta">Conectala en /cuenta</a>.</div>'; return; }
+    accs.sort((a,b)=>(b.primary?1:0)-(a.primary?1:0));
+    box.innerHTML=accs.map((a,i)=>`<div class="${i?'acc':''}" id="cl5_${a.account_id}"><div class="rs">${a.primary?'★ ':''}${esc(a.label||('cuenta '+a.account_id))} · consultando…</div></div>`).join('');
+    for(const a of accs){
+      const el=document.getElementById('cl5_'+a.account_id); if(!el) continue;
+      const name=(a.primary?'★ ':'')+esc(a.label||('cuenta '+a.account_id));
+      if(a.authenticated===false){ el.innerHTML=`<div class="rs">${name} · sin conectar (<a href="/cuenta">conectar</a>)</div>`; continue; }
+      let u; try{ u=await (await fetch('/api/admin/claude/usage?user_id='+UID+'&account_id='+a.account_id+(force?'&refresh=1':''))).json(); }catch(e){ u={ok:false}; }
+      if(!u||!u.ok){ el.innerHTML=`<div class="rs">${name} · ${u&&u.reason==='refreshing'?'actualizando…':'no se pudo leer el uso ahora'}</div>`; continue; }
+      const s=u.session||{}, w=u.week||{}, sp=Math.round(+s.pct||0), wp=Math.round(+w.pct||0);
+      el.innerHTML=`<div class="row"><span class="lab">${name}${u.stale?' · cache':''}</span></div>
+        <div class="row"><span class="big" style="color:${clColor(sp)}">${s.pct==null?'n/d':sp+'%'}</span><span class="lab">sesión (5 h)</span>
+          ${s.resets?`<span class="rs">se reinicia <b>${esc(s.resets)}</b></span>`:''}</div>
+        ${clTrack(sp)}
+        <div class="row" style="margin-top:6px"><span class="lab">semana</span><b>${w.pct==null?'n/d':wp+'%'}</b>
+          ${w.resets?`<span class="rs">se reinicia <b>${esc(w.resets)}</b></span>`:''}</div>
+        ${clTrack(wp,1)}`;
+    }
+  } finally { CL_BUSY=false; }
+}
+function tableGroup(rows){
+  if(!rows||!rows.length) return '<div class="muted">Sin datos todavía.</div>';
+  return '<table><tr><th>Nombre</th><th class="num">Costo</th><th class="num">Interac</th><th class="num">$/tarea</th><th class="num">Tokens</th></tr>'+
+    rows.map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${money(x.cost)}</td><td class="num">${x.count}</td><td class="num">${money(x.cost_per_task)}</td><td class="num">${num(x.tokens)}</td></tr>`).join('')+'</table>';
+}
+load();
+</script>
+</body>
+</html>
