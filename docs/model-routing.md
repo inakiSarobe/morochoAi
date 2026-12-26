@@ -1,5 +1,7 @@
 # Ruteo de modelos (plata donde cuenta)
 
+> Todo el ruteo es **dentro de Claude 5**: Opus 5 (`claude_model_heavy`) para el razonamiento duro, Sonnet 5 (`claude_model`) como default del turno y para las clases estándar, y Haiku 5 (`claude_model_cheap`) para recon/lectura/fingerprint. Elegir tier es por **costo/capacidad**, nunca para evadir el clasificador. Los IDs están en `config.json → engine`.
+
 > No todo requiere el modelo más caro. RedTeamAI usa un modelo potente (Opus) sólo para el razonamiento duro, modelos baratos para el trabajo mecánico, y la IA local (gratis) para tareas cerradas. Así el costo por ataque baja sin perder capacidad donde importa.
 
 ## Para entender rápido (nivel jr)

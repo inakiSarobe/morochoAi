@@ -1,5 +1,11 @@
 name: CI
 
+# Etapa 1 — CI/CD / análisis estático (DEFENSIVO y determinista).
+# Corre solo tests + gitleaks (secretos) + pip-audit (vulns de deps) + bandit (SAST de patrones).
+# NO ataca objetivos, NO inyecta claves ni credenciales, NO lanza el motor de pentest.
+# El SAST asistido por IA (Claude 5) corre DENTRO de la app (codeanalysis/), no en este runner.
+# Detalle de las dos etapas: ver docs/ETAPAS.md.
+
 on:
   push:
   pull_request:

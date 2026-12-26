@@ -145,11 +145,22 @@ def check_action(roe: RoE, *, tool: str = "", command: str = "",
     if ("ddos" in roe.forbidden) or roe.stability.no_stress:
         import re
         cmd = command or ""
-        for n in re.findall(r"(?:-c|-t|--threads|--concurrency)\s+(\d+)", cmd):
-            if int(n) > roe.stability.max_concurrency:
-                return Decision(False,
-                                f"Concurrencia {n} excede el maximo permitido "
-                                f"({roe.stability.max_concurrency}) por estabilidad.", "ddos")
+        # flags LARGOS e inequívocos de concurrencia: se chequean SIEMPRE.
+        conc_patterns = [r"--threads\s+(\d+)", r"--concurrency\s+(\d+)"]
+        # flags CORTOS ambiguos (-c / -t): SOLO si el comando invoca un scanner que los usa para
+        # concurrencia. Si no, 'head -c 500', 'curl -c cookie.txt', 'grep -c', 'tar -c' darían un
+        # falso positivo (p.ej. 'head -c 500' leído como 500 conexiones).
+        _SCANNERS = ("nuclei", "ffuf", "httpx", "feroxbuster", "gobuster", "wfuzz",
+                     "masscan", "dirsearch", "katana", "dalfox", "subfinder", "sqlmap")
+        low = cmd.lower()
+        if any(re.search(rf"(?:^|[\s;|&(]){re.escape(s)}(?:\s|$)", low) for s in _SCANNERS):
+            conc_patterns += [r"(?:^|\s)-c\s+(\d+)", r"(?:^|\s)-t\s+(\d+)"]
+        for pat in conc_patterns:
+            for n in re.findall(pat, cmd):
+                if int(n) > roe.stability.max_concurrency:
+                    return Decision(False,
+                                    f"Concurrencia {n} excede el maximo permitido "
+                                    f"({roe.stability.max_concurrency}) por estabilidad.", "ddos")
         for n in re.findall(r"(?:-rate|--rate|--rps)\s+(\d+)", cmd):
             if int(n) > roe.stability.max_rps:
                 return Decision(False,

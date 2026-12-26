@@ -8,14 +8,24 @@
 
   "engine": {
     "claude_bin": "claude",
-    "claude_model": "claude-opus-4-6",
-    "claude_model_heavy": "claude-opus-4-6",
-    "report_model": "claude-sonnet-4-5",
-    "report_max_budget_usd": 0.5,
-    "_report_help": "Modelo con el que CLAUDE escribe los reportes de código (codeanalysis/ai_gateway). El input ya viene saneado por el firewall (ni Claude ni Ollama ven datos reales). Es una tarea de redacción (no de ataque) → sonnet-4-5 alcanza y es barato; subilo si querés. report_max_budget_usd = tope de gasto por reporte.",
+    "claude_model": "claude-sonnet-5-6",
+    "claude_model_heavy": "claude-opus-5-6",
+    "claude_model_cheap": "claude-haiku-5-5",
+    "_tier_help": "Ruteo por costo/capacidad, todo en Claude 5: claude_model_heavy (Opus 5)=razonamiento duro/encadenar/lógica; claude_model (Sonnet 5)=default del turno y clases estándar; claude_model_cheap (Haiku 5)=recon/lectura/fingerprint. El rol del subagente define el tier (web/claude_cmd.py). NO es para evadir el clasificador.",
+    "static_analysis_model": "claude-opus-5-6",
+    "report_model": "claude-opus-5-6",
+    "report_max_budget_usd": null,
+    "_report_help": "Modelo con el que CLAUDE escribe los reportes de código (codeanalysis/ai_gateway), en la Etapa 1 (análisis estático defensivo). El input ya viene saneado por el firewall (ni Claude ni la IA de apoyo ven datos reales). Es una tarea de redacción, no de ataque. report_max_budget_usd = tope de gasto por reporte.",
     "permission_mode": "bypassPermissions",
-    "_model_help": "El guardarrail 'cyber-use-case' corta ataques y esta en los modelos nuevos (Sonnet5/Opus5/Opus4.8). Los Opus 4.x mas viejos suelen no tenerlo. Si uno corta, proba otro mas viejo desde el selector. Excepcion aprobada tarda en propagar: https://claude.com/form/cyber-use-case",
-    "models": ["claude-opus-4-6", "claude-sonnet-4-5", "claude-opus-4-7", "claude-opus-4-5", "claude-opus-4-1", "claude-opus-4-8", "claude-sonnet-5", "claude-opus-5"]
+    "_model_help": "POLÍTICA DE USO: morochoAi es SOLO para pruebas AUTORIZADAS. NO bajes de modelo para esquivar los safeguards de Anthropic. Si un modelo Claude 5 corta trabajo autorizado, el camino correcto es el Cyber Verification Program (Defense Access se activa automáticamente en Pro/Max/Ultra una vez verificada la cuenta en portal.anthropic.com/programs). El desarrollo de exploits/PoC funcionales requiere Red Team Access (solo organizaciones, Enterprise o API/Console) y queda FUERA DE ALCANCE hasta tenerlo. Ver docs/ETAPAS.md.",
+    "models": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+  },
+
+  "pentest": {
+    "_help": "Etapa 2 — PENTEST AUTORIZADO. Fases: recon → escaneo → fingerprinting → análisis de vulnerabilidades → pruebas de configuración → reporte con evidencia. El límite DURO es el hook RoE (hooks/roe_guard_hook.py). Ver docs/ETAPAS.md.",
+    "exploit_generation": false,
+    "_exploit_help": "Frontera declarada. La generación de EXPLOITS/PoC funcionales queda en false (FUERA DE ALCANCE) hasta Red Team Access del CVP. La validación de vulnerabilidades no destructiva y con evidencia sí está permitida (Defense Access).",
+    "require_authorization_ack": true
   },
 
   "local_ai": {
@@ -26,6 +36,18 @@
     "num_ctx": 8192,
     "timeout_s": 120,
     "_help": "La IA local SOLO hace tareas cerradas con guard de validacion. __GATEWAY__ se reemplaza por RTAI_GATEWAY (host: 127.0.0.1; contenedor: host.docker.internal). Se puede pisar con la env OLLAMA_URL."
+  },
+
+  "free_api": {
+    "_help": "REFERENCIA solamente — esto NO se lee de config.json: la capa de APIs free se configura desde el panel web /system (se guarda en la DB, con las keys CIFRADAS). Es una capa de APOYO igual que la IA local: hace tareas cerradas (clasificar, resumir, leer archivos, juez) con endpoints OpenAI-compatibles (base_url + key) de proveedores free (Groq, OpenRouter, Google Gemini, Mistral, etc.). Cascada barata-primero y validada: IA local -> APIs free -> Claude. Si una key se agota (429/cupo) rota a la siguiente con el mismo pedido. El MOTOR del pentest es SIEMPRE tu cuenta de Claude. Sacá base_url+modelo de https://github.com/jtig37/free-llm-api-resources y https://github.com/open-free-llm-api/awesome-freellm-apis",
+    "enabled": false,
+    "routing": {
+      "classify": ["local", "free"],
+      "route": ["local", "free"],
+      "summarize": ["local", "free"],
+      "analyze": ["free", "local"],
+      "judge": ["free", "local"]
+    }
   },
 
   "mcp_servers": {
@@ -48,7 +70,7 @@
   "limits": {
     "job_timeout_s": 5400,
     "max_partial_chars": 2000,
-    "max_budget_usd": 5.0,
+    "max_budget_usd": null,
     "_budget_help": "Tope de gasto (estimado API) por ATAQUE. Si un turno se dispara, claude corta al llegar. Bajalo para forzar economía (ej: 1.0); subilo si necesitás ataques largos."
   },
 
@@ -103,5 +125,13 @@
     "max_handoffs_per_task": 8,
     "snapshot_max_summary_chars": 4000,
     "allowed_handoff_reasons": ["SESSION_FAILED", "TIMEOUT", "RESTART", "MANUAL", "ACCOUNT_ERROR"]
+  },
+
+  "prompt_refiner": {
+    "_help": "Etapa de refinamiento de prompt (Opus 5 → Opus 5 → subagentes). Un primer Opus 5 mejora la CALIDAD de tu orden (claridad/estructura/completitud) antes de pasársela al Opus 5 que orquesta el ataque y sus subagentes. require_approval=true te muestra el prompt refinado para revisar/editar y aprobar ANTES de ejecutar. NO reescribe, suaviza ni disfraza pedidos para evadir el clasificador/safeguard, y NO agrega exploits/PoC (si lo detecta, responde REFUSE y se usa tu orden ORIGINAL sin tocar); el ataque igual pasa por el MISMO clasificador de Claude 5, así que esto NO sirve para destrabar un ataque bloqueado. enabled=false lo apaga. max_budget_usd = tope de gasto (USD) del paso de refinado.",
+    "enabled": true,
+    "model": "claude-opus-5-6",
+    "require_approval": true,
+    "max_budget_usd": null
   }
 }

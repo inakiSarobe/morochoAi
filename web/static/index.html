@@ -185,6 +185,52 @@
   .toolblock .to{white-space:pre-wrap;word-break:break-word}
   .toolblock.collapsed .tcmd{display:none}
   .toolblock.collapsed .tb{display:none}
+  /* ---- pestañas por agente (estilo terminal) ---- */
+  .actabs{display:none;gap:4px;margin:0 0 6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+  .actabs.show{display:flex}
+  .actabs::-webkit-scrollbar{height:6px} .actabs::-webkit-scrollbar-thumb{background:#223;border-radius:4px}
+  .actab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;max-width:190px;padding:5px 9px;font-size:11px;
+    background:var(--panel2);border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;color:var(--dim);
+    cursor:pointer;white-space:nowrap}
+  .actab.active{background:#05070c;color:var(--txt);border-color:var(--cy)}
+  .actab .acname{overflow:hidden;text-overflow:ellipsis;max-width:120px}
+  .actab .acx{color:var(--dim);border-radius:3px;padding:0 3px;margin-left:2px}
+  .actab .acx:hover{background:var(--red);color:#fff}
+  .actab .aci{color:var(--cy);font-weight:700}
+  .acdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--dim)}
+  .acdot.running{background:var(--amb);animation:acpulse 1.1s infinite}
+  .acdot.completed{background:var(--grn)} .acdot.failed{background:var(--red)}
+  @keyframes acpulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .actab-pane{display:none} .actab-pane.active{display:block}
+  #console.achide{display:none}
+  /* línea clickeable del agente en la consola principal (visible también en modo conservador) */
+  .e-agent{color:var(--vio);cursor:pointer;white-space:pre-wrap;word-break:break-word}
+  .e-agent:hover{filter:brightness(1.3)}
+  .e-agent .agn{color:var(--vio);font-weight:700} .e-agent .agd{color:var(--dim)}
+  .e-agent .agdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amb);
+    margin-right:4px;vertical-align:middle}
+  .e-agent.completed .agdot{background:var(--grn)} .e-agent.failed .agdot{background:var(--red)}
+  /* bloques de "enviado" y "respuesta" dentro de la pestaña del agente */
+  .acsent{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--vio);border-radius:5px;
+    padding:7px 9px;margin:0 0 8px;white-space:pre-wrap;word-break:break-word;color:var(--txt);font-size:11px}
+  .acsent .acl,.acans .acl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:3px}
+  .acsent .acl{color:var(--vio)}
+  .acans{background:linear-gradient(180deg,rgba(63,224,138,.08),transparent);border:1px solid var(--grn);
+    border-radius:6px;padding:8px 10px;margin:8px 0 2px;white-space:pre-wrap;word-break:break-word;color:var(--txt)}
+  .acans .acl{color:var(--grn)}
+  .acans.failed{background:linear-gradient(180deg,rgba(255,92,92,.08),transparent);border-color:var(--red)}
+  .acans.failed .acl{color:var(--red)}
+  /* versión del modelo que corre cada agente: header de la pestaña + badge en la línea principal */
+  .acmodel{display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:4px 8px;border:1px solid var(--line);
+    border-left:3px solid var(--amb);border-radius:5px;background:var(--panel)}
+  .acmodel .acl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--amb)}
+  .acmodel .mdl,.e-agent .agmdl .mdl{color:var(--amb);font-weight:600;font-size:11px}
+  .e-agent .agmdl{color:var(--dim)}
+  /* aviso de run cortada / incompleta (claude salió ok pero el ataque quedó a medias) */
+  .e-cut{background:var(--panel);border:1px solid var(--amb);border-left:3px solid var(--amb);
+    border-radius:6px;padding:8px 10px;margin:6px 0}
+  .e-cut .ct{color:var(--amb);font-weight:700;margin-bottom:2px}
+  .e-cut .cs{color:var(--txt);font-size:12px;opacity:.9}
   /* toggle de modo de consola */
   .cmode{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
   .cmode-btn{background:var(--panel2);border:none;color:var(--dim);padding:5px 9px;font-size:11px;cursor:pointer;font-family:var(--mono)}
@@ -382,11 +428,30 @@
           <button class="cmode-btn" data-cm="conservative" onclick="setConsoleMode('conservative')">Conservador</button>
         </span>
         <span class="plan" id="plan"></span>
+        <span id="refineToggleWrap" style="display:none;align-items:center;gap:6px;font-size:11px;color:var(--dim)">
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;width:auto;margin:0">
+            <input type="checkbox" id="refineToggle" checked style="width:auto;margin:0" onchange="saveRefinePref()">
+            <span>Refinar prompt (Opus 5)</span>
+          </label>
+          <span class="i" title="Un primer Opus 5 mejora la claridad y la estructura de tu orden antes de ejecutarla (Opus 5 → Opus 5 → subagentes). No reescribe pedidos para evadir el clasificador ni agrega exploits/PoC; el ataque igual pasa por el mismo clasificador. Apagalo para ir directo.">ⓘ</span>
+        </span>
+      </div>
+      <div id="refineBox" style="display:none;flex-direction:column;gap:6px;border:1px solid var(--cy);border-radius:6px;padding:8px;background:var(--panel2);margin-top:2px">
+        <div style="font-size:11px;color:var(--cy)">✨ Refinado por Opus 5 — revisá / editá y lanzá</div>
+        <textarea id="refinedMessage" style="min-height:80px"></textarea>
+        <div id="refineFlag" style="display:none;font-size:11px;color:var(--amb);line-height:1.4"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="goRefined" onclick="launchRefined()">▶ Lanzar con esta orden</button>
+          <button class="btn sec" id="refineCancel" onclick="closeRefineBox()">Cancelar</button>
+        </div>
       </div>
     </div>
 
     <div class="phases" id="phases"></div>
-    <div class="console" id="console"><span class="muted">La consola mostrará en vivo cada acción de la IA…</span></div>
+    <div class="actabs" id="actabs"></div>
+    <div id="aconsoles">
+      <div class="console active" id="console"><span class="muted">La consola mostrará en vivo cada acción de la IA…</span></div>
+    </div>
   </div>
 
   <!-- ============ SIDE (findings + arsenal) ============ -->
@@ -407,7 +472,7 @@
 
 <script>
 const PHASES=["recon","enum","analyze","validate","report"];
-let CATS=[], es=null, curJob=null, curText=null, curTool=null, consoleMode='detail', FINDINGS=[], GRAPH=null, AGENT_MODELS={}, LOADED_ENG='';
+let CATS=[], es=null, curJob=null, consoleMode='detail', FINDINGS=[], GRAPH=null, AGENT_MODELS={}, LOADED_ENG='';
 
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
@@ -559,10 +624,19 @@ function fillModels(models, current){
     (models||[]).map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
   sel.dataset.filled='1';
 }
+function applyRefinerUI(rf){
+  const wrap=$('refineToggleWrap'); if(!wrap) return;
+  if(!rf || !rf.enabled){ wrap.style.display='none'; return; }   // refinador apagado en config → sin toggle
+  wrap.style.display='inline-flex';
+  let pref=null; try{ pref=localStorage.getItem('rtai_refine'); }catch(e){}
+  $('refineToggle').checked = (pref==null) ? true : (pref==='1');
+}
+function saveRefinePref(){ try{ localStorage.setItem('rtai_refine', $('refineToggle').checked?'1':'0'); }catch(e){} }
 async function health(){
   try{
     const h=await (await fetch('/api/health')).json();
     fillModels(h.models, h.model);
+    applyRefinerUI(h.refiner||{});
     const o=h.ollama||{}, admin=h.is_admin;
     $('chips').innerHTML=
       (admin? chip('claude', h.claude?'ok':'no', h.claude)+
@@ -625,6 +699,7 @@ async function newEngagement(){
   const forb=new Set(d.forbidden||[]);
   document.querySelectorAll('#cats input').forEach(i=>i.checked=forb.has(i.dataset.cid));
   try{ localStorage.removeItem('rtai_eng'); }catch(e){}
+  resetTabs();
   $('console').innerHTML='<span class="muted">Engagement nuevo — RoE por defecto. Completá el scope y guardá.</span>';
   $('pane-f').innerHTML='<div class="muted">Sin hallazgos aún.</div>';
   $('pane-t').innerHTML='<div class="muted">Sin herramientas fabricadas aún.</div>';
@@ -722,63 +797,173 @@ async function saveRoE(){
   health();
 }
 
-// ---------- sesión persistente (por engagement / RoE) ----------
-// Reproduce eventos como UN string HTML (rápido; no cientos de operaciones DOM → no cuelga el celu)
-function eventsToHTML(events){
-  const P=[]; let buf=''; let inTool=false; let tb=''; let limitShown=false;
-  const col = consoleMode==='conservative' ? ' collapsed' : '';
-  const flushText=()=>{ if(buf){ P.push('<div class="e-txt">'+esc(buf)+'</div>'); buf=''; } };
-  const closeTb=()=>{ if(inTool){ P.push(tb+'</div></div>'); inTool=false; tb=''; } };
-  for(const d of (events||[])){
-    if(d.type==='ai_token'){ closeTb(); buf+=(d.text||''); continue; }
-    flushText();
-    if(d.type!=='tool') closeTb();
-    switch(d.type){
-      case 'tool':
-        if(d.action==='start'){
-          closeTb(); inTool=true;
-          tb='<div class="toolblock'+col+'"><div class="th"><span class="arrow">▶</span> <span class="tname">'
-             +esc(d.tool||'tool')+'</span>'+(d.detail?'<span class="tcmd">: '+esc(d.detail)+'</span>':'')+'</div><div class="tb">';
-        } else if(d.action==='output'&&d.partial){
-          if(!inTool){ inTool=true; tb='<div class="toolblock'+col+'"><div class="th"><span class="arrow">▶</span> <span class="tname">salida</span></div><div class="tb">'; }
-          tb+='<div class="to">'+esc(d.partial)+'</div>';
-        }
-        break;
-      case 'phase': P.push('<div class="e-phase">⏳ fase '+esc(d.phase)+' → '+esc(d.status)+'</div>'); break;
-      case 'memory': P.push('<div class="e-mem">🧠 '+esc(d.mem_action||'')+'</div>'); break;
-      case 'result':{const f=d.finding||{};P.push('<div class="e-find">⚑ HALLAZGO ['+esc(f.severity||'?')+'] '+esc(f.title||'')+'</div>');break;}
-      case 'error':
-        if(isUsageLimit(d)){
-          if(!limitShown){ limitShown=true;
-            P.push('<div class="e-limit"><div class="lt">⏳ Llegaste al límite de uso</div>'
-              +'<div class="ls">Tu cuenta de Claude llegó a su tope de uso en ese momento. Podés ver el uso actual (5 h y semana) en 🔌 Cuenta Claude.</div></div>');
-          }
-        } else {
-          P.push('<div class="e-err">✖ '+esc(d.message||'error')+'</div>');
-        }
-        break;
-    }
-  }
-  flushText(); closeTb();
-  return P.join('');
+// ---------- pestañas por agente (consolas de subagente, estilo terminal) ----------
+// TABS[call] = {call, name, desc, parent, status, pane(DOM), prompt(bool), line(DOM de la línea clickeable)}
+let TABS={}, TAB_ORDER=[], activeTab='main';
+// Dedupe por id de evento: al reconectar a un ataque en curso, el historial (/api/session) y el backfill del
+// SSE (/api/events) traen los MISMOS eventos → sin esto se duplicaría el texto, las tools y las respuestas.
+let SEEN=new Set();
+function _seen(d){ if(!d||!d.id) return false; if(SEEN.has(d.id)) return true; SEEN.add(d.id); if(SEEN.size>8000) SEEN.clear(); return false; }
+function _closedSet(){ try{ return new Set(JSON.parse(localStorage.getItem('rtai_closed_tabs')||'[]')); }catch(e){ return new Set(); } }
+function _saveClosed(s){ try{ let a=[...s]; if(a.length>500) a=a.slice(-500); localStorage.setItem('rtai_closed_tabs',JSON.stringify(a)); }catch(e){} }
+function _isClosed(call){ return _closedSet().has(call); }
+function _markClosed(call,on){ const s=_closedSet(); on?s.add(call):s.delete(call); _saveClosed(s); }
+function resetTabs(){
+  TABS={}; TAB_ORDER=[]; activeTab='main'; SEEN=new Set();
+  const host=$('aconsoles'); if(host) host.querySelectorAll('.actab-pane').forEach(p=>p.remove());
+  const c=$('console'); if(c){ c.classList.remove('achide'); }
+  renderTabs();
 }
+function ensureTab(call, name, desc, parent){
+  if(!call) return null;
+  let t=TABS[call];
+  if(!t){
+    const pane=document.createElement('div');
+    pane.className='console actab-pane'; pane.dataset.call=call;
+    $('aconsoles').appendChild(pane);
+    t=TABS[call]={call, name:name||'agente', desc:desc||'', parent:parent||null, status:'running',
+                  pane, prompt:false, line:null, model:null};
+    TAB_ORDER.push(call);
+  }
+  if(name) t.name=name;
+  if(desc) t.desc=desc;
+  if(parent) t.parent=parent;
+  renderTabs();
+  return t;
+}
+function renderTabs(){
+  const strip=$('actabs'); if(!strip) return;
+  const open=TAB_ORDER.filter(c=>!_isClosed(c));
+  let h='<div class="actab'+(activeTab==='main'?' active':'')+'" data-call="main"><span class="aci">▞</span> Morocho</div>';
+  for(const call of open){
+    const t=TABS[call]; if(!t) continue;
+    h+='<div class="actab'+(activeTab===call?' active':'')+'" data-call="'+esc(call)+'" title="'+esc(t.name+(t.model?' · '+sm(t.model):'')+(t.desc?' · '+t.desc:''))+'">'
+      +'<span class="acdot '+esc(t.status)+'"></span>'
+      +'<span class="acname">'+esc(t.name)+'</span>'
+      +'<span class="acx" data-close="'+esc(call)+'" title="Cerrar pestaña">✕</span></div>';
+  }
+  strip.innerHTML=h;
+  strip.classList.toggle('show', open.length>0);
+}
+function switchTab(call){
+  if(call!=='main' && !TABS[call]) return;
+  if(call!=='main' && _isClosed(call)) _markClosed(call,false);   // reabrir si estaba cerrada
+  activeTab=call;
+  $('console').classList.toggle('achide', call!=='main');
+  for(const c of TAB_ORDER){ const t=TABS[c]; if(t) t.pane.classList.toggle('active', c===call); }
+  renderTabs();
+  const el = call==='main' ? $('console') : TABS[call].pane;
+  if(el) el.scrollTop=el.scrollHeight;
+}
+function closeTab(call){ _markClosed(call,true); if(activeTab===call) switchTab('main'); else renderTabs(); }
+function tabStatus(call,status){
+  const t=TABS[call]; if(!t) return; t.status=status;
+  if(t.line){ t.line.classList.remove('running','completed','failed'); t.line.classList.add(status); }
+  renderTabs();
+}
+// qué versión del modelo corre ese agente: header de la pestaña + badge en la línea principal + tooltip del chip
+function setTabModel(call, model){
+  const t=TABS[call]; if(!t || !model || t.model===model) return;
+  if(!/^claude-/i.test(model)) return;   // ignorá valores que no sean un modelo real (placeholders/errores)
+  t.model=model;
+  const badge='<span class="mdl">◉ '+esc(sm(model))+'</span>';
+  let h=t.pane.querySelector('.acmodel');
+  if(!h){ h=document.createElement('div'); h.className='acmodel'; t.pane.insertBefore(h, t.pane.firstChild); }
+  h.innerHTML='<span class="acl">modelo</span>'+badge;
+  if(t.line){ const b=t.line.querySelector('.agmdl'); if(b) b.innerHTML=' '+badge; }
+  renderTabs();   // refresca el tooltip del chip con el modelo
+}
+function paneFor(d){ return (d&&d.tab) ? ensureTab(d.tab).pane : $('console'); }
+
+// ---------- router ÚNICO de eventos: lo usan el vivo (handleEvent) y el replay (routeEvent(d,false)) ----------
+function routeAgent(d, live){
+  if(d.action==='launch'){
+    const call=d.opens; if(!call) return;
+    const t=ensureTab(call, d.subagent, d.detail, d.tab||null);
+    const parentPane = d.tab ? ensureTab(d.tab).pane : $('console');
+    const el=lineIn(parentPane,'e-agent'+(t.status!=='running'?' '+t.status:''),
+      '<span class="agdot"></span>🤖 <span class="agn">'+esc(d.subagent||'agente')+'</span><span class="agmdl"></span>'
+      +(d.detail?'<span class="agd">: '+esc(d.detail)+'</span>':'')+' <span class="agd">— abrir pestaña ▸</span>');
+    el.dataset.goto=call; t.line=el;
+    const im=AGENT_MODELS[d.subagent]; if(im) setTabModel(call, im);   // modelo configurado (inmediato)
+    if(live && d.model && d.subagent) setLiveModel(d.model);
+  } else if(d.action==='prompt'){
+    const t=ensureTab(d.tab); if(!t || t.prompt) return;
+    t.prompt=true;
+    const div=document.createElement('div'); div.className='acsent';
+    div.innerHTML='<span class="acl">lo que se le envió</span>'+esc(d.text||'');
+    const anchor=t.pane.querySelector('.acmodel');   // el prompt va debajo del header de modelo
+    if(anchor) t.pane.insertBefore(div, anchor.nextSibling); else t.pane.insertBefore(div, t.pane.firstChild);
+  } else if(d.action==='end'){
+    const t=ensureTab(d.tab); if(!t) return;
+    const st = d.status==='failed' ? 'failed' : 'completed';
+    tabStatus(d.tab, st);
+    if(d.text){
+      closeTool(t.pane);
+      const div=document.createElement('div'); div.className='acans'+(st==='failed'?' failed':'');
+      div.innerHTML='<span class="acl">'+(st==='failed'?'terminó con error':'respuesta final')+'</span>'+esc(d.text);
+      t.pane.appendChild(div);
+      if(activeTab===d.tab) t.pane.scrollTop=t.pane.scrollHeight;
+    }
+    if(live) loadFindings();
+  }
+}
+function routeEvent(d, live){
+  if(_seen(d)) return;                 // ya renderizado (reconexión: historial + backfill del SSE)
+  switch(d.type){
+    case 'ai_token':{ const pane=paneFor(d); closeTool(pane); appendToken(d.text||'', pane);
+      if(d.tab && d.model) setTabModel(d.tab, d.model);   // modelo REAL del subagente (manda sobre el configurado)
+      if(live && d.model && !d.tab) setLiveModel(d.model); break; }
+    case 'tool':{ const pane=paneFor(d);
+      if(d.action==='start'){
+        if(live && !d.tab && d.tool==='Task' && d.detail && AGENT_MODELS[d.detail]) setLiveModel(AGENT_MODELS[d.detail]);
+        openTool(d.tool, d.detail, pane);
+      } else if(d.action==='output'&&d.partial){ writeToolOut(d.partial, pane); }
+      break; }
+    case 'agent': routeAgent(d, live); break;
+    case 'phase': closeTool($('console')); updatePhase(d.phase,d.status); lineIn($('console'),'e-phase','⏳ fase '+esc(d.phase)+' → '+esc(d.status)); break;
+    case 'memory': lineIn($('console'),'e-mem','🧠 '+esc(d.mem_action||'')+(d.detail?': '+esc(d.detail):'')); break;
+    case 'result':{ const f=d.finding||{}; lineIn($('console'),'e-find','⚑ HALLAZGO ['+esc(f.severity||'?')+'] '+esc(f.title||'')); if(live) loadFindings(); break; }
+    case 'error':
+      if(isUsageLimit(d)){
+        if(live){ showUsageLimitCard(d); const rs=d.extra&&d.extra.resets_at; if(rs) applySessionLock(rs, d.extra&&d.extra.resets_text); }
+        else if(!$('console')._limit){ $('console')._limit=1; $('console').insertAdjacentHTML('beforeend',
+          '<div class="e-limit"><div class="lt">⏳ Llegaste al límite de uso</div>'
+          +'<div class="ls">Tu cuenta de Claude llegó a su tope de uso en ese momento. Podés ver el uso actual (5 h y semana) en 🔌 Cuenta Claude.</div></div>'); }
+      } else lineIn($('console'),'e-err','✖ '+esc(d.message||'error'));
+      break;
+    case 'status':
+      if(!live) break;
+      if(d.status==='running') line('e-sys','· motor iniciado');
+      if(d.status==='relay'&&d.extra){
+        const ag=d.extra.agent||'?', hop=d.extra.hop||'?';
+        line('e-sys','🔄 RELAY → agente <b>'+esc(ag)+'</b> (hop '+hop+') recibe handoff');
+        if(d.extra.relay_job_id) subscribeRelayJob(d.extra.relay_job_id);
+      }
+      if(['success','failed','cancelled'].includes(d.status)&&d.job_id) finishJob(d.status, d.extra);
+      break;
+  }
+}
+function replayEvents(events){ for(const d of (events||[])) { try{ routeEvent(d,false); }catch(e){} } }
+
+// ---------- sesión persistente (por engagement / RoE) ----------
 async function loadSession(eng){
-  if(es){es.close();es=null;} curJob=null; curText=null; curTool=null;
-  $('console').innerHTML='<span class="muted">cargando sesión…</span>';
+  if(es){es.close();es=null;} curJob=null;
+  resetTabs();
+  $('console').innerHTML='<span class="muted">cargando sesión…</span>'; $('console')._ct=null; $('console')._tool=null; $('console')._limit=0;
   let data;
   try{ data=await (await fetch('/api/session?engagement='+encodeURIComponent(eng))).json(); }
   catch(e){ $('console').innerHTML='<span class="muted">La consola mostrará en vivo cada acción de la IA…</span>'; return; }
   const turns=data.turns||[];
+  $('console').innerHTML='';
   if(!turns.length){ $('console').innerHTML='<span class="muted">Sesión nueva. La consola mostrará en vivo cada acción de la IA…</span>'; }
   else{
-    const H=[];
     for(const t of turns){
-      H.push('<div class="e-sys">── turno · '+esc(t.status||'')+' ──</div>');
-      if(t.truncated) H.push('<div class="e-sys">(turno largo — mostrando lo más reciente)</div>');
-      if(t.prompt) H.push(userBubbleHTML(t.prompt));
-      H.push(eventsToHTML(t.events));
+      lineIn($('console'),'e-sys','── turno · '+esc(t.status||'')+' ──', false);
+      if(t.truncated) lineIn($('console'),'e-sys','(turno largo — mostrando lo más reciente)', false);
+      if(t.prompt) $('console').insertAdjacentHTML('beforeend', userBubbleHTML(t.prompt));
+      replayEvents(t.events);
     }
-    $('console').innerHTML = H.join('');    // UN solo render
     const c=$('console'); c.scrollTop=c.scrollHeight;
   }
   if(data.running){                       // hay un ataque en curso: reconectamos en vivo
@@ -790,43 +975,46 @@ async function loadSession(eng){
 }
 
 // ---------- attack + console ----------
-function clearConsole(){$('console').innerHTML='';curText=null;curTool=null;}
+// Los ayudantes trabajan sobre un PANEL: la consola principal ($('console')) o la pestaña de un subagente.
+// Cada panel guarda su propio cursor de texto (_ct) y de herramienta abierta (_tool).
+function _near(c){ return c.scrollTop+c.clientHeight>=c.scrollHeight-40; }
+function clearConsole(){ const c=$('console'); c.innerHTML=''; c._ct=null; c._tool=null; c._limit=0; SEEN=new Set(); }
 // burbuja del pentester (estilo WhatsApp, a la derecha)
 function userBubbleHTML(text){ return '<div class="msgu"><div class="b"><span class="who">vos</span>'+esc(text)+'</div></div>'; }
-function addUserMsg(text){ curText=null;curTool=null; const c=$('console'); c.insertAdjacentHTML('beforeend', userBubbleHTML(text)); c.scrollTop=c.scrollHeight; }
+function addUserMsg(text){ const c=$('console'); c._ct=null;c._tool=null; c.insertAdjacentHTML('beforeend', userBubbleHTML(text)); c.scrollTop=c.scrollHeight; }
 function setPhases(){$('phases').innerHTML=PHASES.map(p=>`<div class="ph" id="ph-${p}">${p}</div>`).join('');}
 function stamp(){const d=new Date();return `<span class="stamp">${d.toTimeString().slice(0,8)}</span> `;}
-function line(cls,html,withStamp=true){
-  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+function line(cls,html,withStamp=true){ return lineIn($('console'),cls,html,withStamp); }
+function lineIn(c,cls,html,withStamp=true){
+  const near=_near(c);
   const div=document.createElement('div');div.className=cls;div.innerHTML=(withStamp?stamp():'')+html;
-  c.appendChild(div);if(near)c.scrollTop=c.scrollHeight;return div;
+  c.appendChild(div);c._ct=null;if(near)c.scrollTop=c.scrollHeight;return div;
 }
-function appendToken(txt){
-  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
-  if(!curText){curText=document.createElement('div');curText.className='e-txt';c.appendChild(curText);}
-  curText.innerHTML+=esc(txt);if(near)c.scrollTop=c.scrollHeight;
+function appendToken(txt,c){
+  c=c||$('console'); const near=_near(c);
+  if(!c._ct){c._ct=document.createElement('div');c._ct.className='e-txt';c.appendChild(c._ct);}
+  c._ct.innerHTML+=esc(txt);if(near)c.scrollTop=c.scrollHeight;
 }
 // ---- bloques de herramienta colapsables (detallado / conservador) ----
-function openTool(name, detail){
-  curText=null;
-  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
+function openTool(name, detail, c){
+  c=c||$('console'); c._ct=null; const near=_near(c);
   const block=document.createElement('div');
   block.className='toolblock'+(consoleMode==='conservative'?' collapsed':'');
   const th=document.createElement('div');th.className='th';
   th.innerHTML='<span class="arrow">▶</span> <span class="tname">'+esc(name||'tool')+'</span>'+
                (detail?'<span class="tcmd">: '+esc(detail)+'</span>':'');
-  // el toggle lo maneja un listener delegado en #console (ver init)
+  // el toggle lo maneja un listener delegado en #aconsoles (ver init)
   const tb=document.createElement('div');tb.className='tb';
   block.appendChild(th);block.appendChild(tb);c.appendChild(block);
-  curTool=block;if(near)c.scrollTop=c.scrollHeight;
+  c._tool=block;if(near)c.scrollTop=c.scrollHeight;
 }
-function writeToolOut(partial){
-  const c=$('console');const near=c.scrollTop+c.clientHeight>=c.scrollHeight-40;
-  if(!curTool) openTool('salida','');
+function writeToolOut(partial, c){
+  c=c||$('console'); const near=_near(c);
+  if(!c._tool) openTool('salida','',c);
   const o=document.createElement('div');o.className='to';o.textContent=partial;
-  curTool.querySelector('.tb').appendChild(o);if(near)c.scrollTop=c.scrollHeight;
+  c._tool.querySelector('.tb').appendChild(o);if(near)c.scrollTop=c.scrollHeight;
 }
-function closeTool(){ curTool=null; }
+function closeTool(c){ (c||$('console'))._tool=null; }
 function setConsoleMode(m){
   consoleMode=m; try{localStorage.setItem('rtai_cmode',m);}catch(e){}
   document.querySelectorAll('.toolblock').forEach(b=>b.classList.toggle('collapsed', m==='conservative'));
@@ -836,11 +1024,48 @@ function setConsoleMode(m){
 async function attack(msgOverride){
   if(sessionLocked()){ toast('Sesión agotada — esperá al reinicio'); return; }
   const message=(msgOverride!=null?msgOverride:$('message').value).trim();if(!message){toast('Escribí una orden');return;}
+  // Retest (msgOverride) o toggle apagado → va directo (already_refined:true salta el refinado inline del backend).
+  const tw=$('refineToggleWrap');
+  const refineOn=(msgOverride==null) && tw && tw.style.display!=='none' && $('refineToggle') && $('refineToggle').checked;
+  if(!refineOn){ return _launchAttack(message, true); }
+  // Toggle encendido: primero pedimos el refinado (Opus 5) y, si corresponde, lo mostramos para aprobar.
+  const engagement=$('engagement').value||'default';
+  const goBtn=$('go'); const _lbl=goBtn.textContent; goBtn.disabled=true; goBtn.textContent='✨ Refinando…';
+  let rr=null;
+  try{ rr=await (await fetch('/api/attack/refine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement,message})})).json(); }
+  catch(e){ rr=null; }
+  goBtn.textContent=_lbl; goBtn.disabled=false;
+  if(!rr || !rr.ok){ toast((rr&&rr.error)||'no se pudo refinar; va directo'); return _launchAttack(message, true); }
+  if(!rr.enabled){ return _launchAttack(message, true); }               // refinador apagado en config
+  if(!rr.require_approval){                                              // refina y lanza sin preview
+    const m=(rr.flagged||rr.error||!rr.changed) ? message : rr.refined;
+    return _launchAttack(m, true);
+  }
+  openRefineBox(rr, message);                                           // require_approval → preview editable
+}
+function openRefineBox(rr, original){
+  const useRefined = !(rr.flagged||rr.error) && rr.changed && rr.refined;
+  $('refinedMessage').value = useRefined ? rr.refined : original;
+  const fl=$('refineFlag');
+  if(rr.flagged){ fl.style.display='block'; fl.textContent='⚠ El refinador NO reescribió esta orden'+(rr.flag_reason?' ('+rr.flag_reason+')':'')+': se usa tu texto original. El ataque igual pasa por el clasificador.'; }
+  else if(rr.error){ fl.style.display='block'; fl.textContent='ⓘ '+rr.error; }
+  else if(!rr.changed){ fl.style.display='block'; fl.textContent='ⓘ El refinador no vio nada que mejorar; tu orden queda igual.'; }
+  else { fl.style.display='none'; fl.textContent=''; }
+  $('refineBox').style.display='flex';
+  try{ $('refinedMessage').focus(); }catch(e){}
+}
+function closeRefineBox(){ $('refineBox').style.display='none'; }
+function launchRefined(){
+  const m=$('refinedMessage').value.trim(); if(!m){ toast('La orden quedó vacía'); return; }
+  $('refineBox').style.display='none';
+  _launchAttack(m, true);
+}
+async function _launchAttack(message, alreadyRefined){
   const engagement=$('engagement').value||'default';
   const model=($('attackModel')&&$('attackModel').value)||'';
   mshow('main');
   $('go').disabled=true;
-  const r=await (await fetch('/api/attack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement,message,model})})).json();
+  const r=await (await fetch('/api/attack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engagement,message,model,already_refined:!!alreadyRefined})})).json();
   if(!r.ok){toast(r.error||'error');$('go').disabled=false;return;}
   curJob=r.job_id;$('stop').disabled=false;
   AGENT_MODELS=r.agent_models||{};        // nombre→modelo, para mostrar la versión del subagente en vivo
@@ -857,37 +1082,7 @@ function openStream(job){
   es.onmessage=ev=>{let d;try{d=JSON.parse(ev.data);}catch(e){return;}handleEvent(d);};
   es.onerror=()=>{/* reintenta solo; si terminó, cerramos en terminal */};
 }
-function handleEvent(d){
-  switch(d.type){
-    case 'ai_token': closeTool();appendToken(d.text||'');if(d.model)setLiveModel(d.model);break;
-    case 'tool':
-      if(d.action==='start'){
-        if(d.tool==='Task'&&d.detail&&AGENT_MODELS[d.detail]) setLiveModel(AGENT_MODELS[d.detail]); // subagente en vivo
-        openTool(d.tool,d.detail);
-      } else if(d.action==='output'&&d.partial) writeToolOut(d.partial);
-      break;
-    case 'phase':{closeTool();curText=null;updatePhase(d.phase,d.status);line('e-phase','⏳ fase '+esc(d.phase)+' → '+esc(d.status));break;}
-    case 'memory': closeTool();curText=null;line('e-mem','🧠 '+esc(d.mem_action||'')+(d.detail?': '+esc(d.detail):''));break;
-    case 'result':{closeTool();curText=null;const f=d.finding||{};line('e-find','⚑ HALLAZGO ['+esc(f.severity||'?')+'] '+esc(f.title||''));loadFindings();break;}
-    case 'error': closeTool();curText=null;
-      if(isUsageLimit(d)){ showUsageLimitCard(d);
-        const rs=d.extra&&d.extra.resets_at; if(rs) applySessionLock(rs, d.extra&&d.extra.resets_text); }
-      else line('e-err','✖ '+esc(d.message||'error'));
-      break;
-    case 'status':
-      if(d.status==='running')line('e-sys','· motor iniciado');
-      if(d.status==='relay'&&d.extra){
-        const ag=d.extra.agent||'?', hop=d.extra.hop||'?';
-        line('e-sys','🔄 RELAY → agente <b>'+esc(ag)+'</b> (hop '+hop+') recibe handoff');
-        // Subscribir al nuevo job del relay para seguir viendo la consola
-        if(d.extra.relay_job_id){
-          subscribeRelayJob(d.extra.relay_job_id);
-        }
-      }
-      if(['success','failed','cancelled'].includes(d.status)&&d.job_id){finishJob(d.status);}
-      break;
-  }
-}
+function handleEvent(d){ routeEvent(d, true); }
 function updatePhase(name,status){
   const i=PHASES.indexOf(name); if(i<0) return;
   // REGLA: si avanzó a esta fase, TODAS las anteriores quedan verdes (salvo las que fallaron = rojas).
@@ -895,8 +1090,16 @@ function updatePhase(name,status){
   const el=$('ph-'+name); if(!el) return;
   el.className='ph '+(status==='success'?'success':status==='error'?'error':'active');
 }
-function finishJob(status){
-  line('e-sys','── turno '+status+' ──');
+function finishJob(status, extra){
+  const cut = !!(extra && extra.incomplete);
+  line('e-sys','── turno '+status+(cut?' (incompleto)':'')+' ──');
+  if(cut){   // claude salió "ok" pero el ataque quedó a medias (tope de turnos / tool sin terminar)
+    $('console').insertAdjacentHTML('beforeend',
+      '<div class="e-cut"><div class="ct">⚠️ La run se cortó antes de terminar</div>'
+      +'<div class="cs">Motivo: '+esc(extra.stop_reason||'tope alcanzado')
+      +(extra.num_turns?' · '+esc(''+extra.num_turns)+' turnos':'')
+      +'. El ataque quedó incompleto: subí el tope de turnos (limits.max_turns) o reanudá el engagement para seguir.</div></div>');
+  }
   $('go').disabled=false;$('stop').disabled=true;if(es)es.close();
   setLiveModel('');   // turno terminado → sin modelo en uso
   loadFindings();loadTools();health();
@@ -907,29 +1110,17 @@ function finishJob(status){
 }
 async function cancelJob(){if(!curJob)return;await fetch('/api/cancel/'+curJob,{method:'POST'});toast('Cancelando…');}
 function subscribeRelayJob(relayJobId){
-  // Abrir un segundo SSE al job del relay para que la consola siga mostrando output
+  // Segundo SSE al job del relay: reusa el MISMO router de eventos (así el agente del relay también
+  // abre su pestaña, muestra su prompt/respuesta, etc.). Interceptamos el estado TERMINAL del relay
+  // para no llamar a finishJob (ese cierre es del job principal, no de este).
   const rs=new EventSource('/api/events/'+relayJobId);
   rs.onmessage=function(evt){
-    try{
-      const d=JSON.parse(evt.data);
-      // Reusar el mismo handler de eventos
-      if(d.type==='ai_token'&&d.text) lineText(d.text);
-      else if(d.type==='tool_start') openTool(d);
-      else if(d.type==='tool_end') closeTool(d);
-      else if(d.type==='finding') showFinding(d);
-      else if(d.type==='status'){
-        if(d.status==='relay'&&d.extra&&d.extra.relay_job_id){
-          line('e-sys','🔄 RELAY → agente <b>'+esc(d.extra.agent||'?')+'</b> (hop '+(d.extra.hop||'?')+')');
-          subscribeRelayJob(d.extra.relay_job_id);
-        }
-        if(['success','failed','cancelled'].includes(d.status)){
-          line('e-sys','── agente relay '+d.status+' ──');
-          rs.close();
-          loadFindings();loadTools();
-        }
-      }
-      else if(d.type==='error') line('e-err','✖ '+esc(d.message||'error'));
-    }catch(e){}
+    let d; try{ d=JSON.parse(evt.data); }catch(e){ return; }
+    if(d.type==='status' && ['success','failed','cancelled'].includes(d.status) && d.job_id){
+      line('e-sys','── agente relay '+d.status+' ──');
+      rs.close(); loadFindings(); loadTools(); return;
+    }
+    handleEvent(d);
   };
   rs.onerror=function(){rs.close();};
 }
@@ -1346,9 +1537,19 @@ async function graphChains(eng){ try{ const d=await (await fetch('/api/graph?eng
 // ---------- init ----------
 (async function(){
   setPhases(); mshow('main');
-  // toggle de bloques de herramienta por delegación (funciona para replay y en vivo)
-  $('console').addEventListener('click', e=>{ const th=e.target.closest('.th');
-    if(th && th.parentNode && th.parentNode.classList.contains('toolblock')) th.parentNode.classList.toggle('collapsed'); });
+  // delegación en #aconsoles (cubre la consola principal Y las pestañas de agente):
+  //  · toggle de bloques de herramienta  · click en la línea de un agente → ir a su pestaña
+  $('aconsoles').addEventListener('click', e=>{
+    const ag=e.target.closest('.e-agent');
+    if(ag && ag.dataset.goto){ switchTab(ag.dataset.goto); return; }
+    const th=e.target.closest('.th');
+    if(th && th.parentNode && th.parentNode.classList.contains('toolblock')) th.parentNode.classList.toggle('collapsed');
+  });
+  // tira de pestañas: entrar a una pestaña / cerrarla con la ✕
+  $('actabs').addEventListener('click', e=>{
+    const x=e.target.closest('.acx'); if(x){ e.stopPropagation(); closeTab(x.dataset.close); return; }
+    const tab=e.target.closest('.actab'); if(tab) switchTab(tab.dataset.call);
+  });
   try{ consoleMode=localStorage.getItem('rtai_cmode')||'detail'; }catch(e){}
   await loadCats(); await loadEngagements();
   try{ const last=localStorage.getItem('rtai_eng'); if(last) $('engagement').value=last; }catch(e){}

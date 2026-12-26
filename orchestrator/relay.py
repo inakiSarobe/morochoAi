@@ -212,7 +212,7 @@ class RelayPlan:
     handoffs_processed: list[int] = field(default_factory=list)
     total_cost_usd: float = 0.0
     max_hops: int = 6
-    budget_usd: float = 8.0   # tope total del relay (todos los agentes sumados)
+    budget_usd: float = float("inf")   # sin tope de gasto total del relay
     started_ts: float = field(default_factory=time.time)
 
     def can_continue(self) -> bool:

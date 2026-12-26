@@ -162,6 +162,10 @@ class BridgeManager:
         job.started_at = _now_iso()
         self._emit(job, status_event("running", job_id=job.id))
 
+        # Estado del parser para ESTE job (persiste entre líneas): ata subagentes→pestaña y guarda el
+        # motivo de cierre del último `result` (para marcar la run incompleta en el estado final).
+        # Se declara ACÁ (fuera del try) para poder leerlo tras cerrarse el proceso.
+        parse_state: dict = {}
         try:
             proc = await asyncio.create_subprocess_exec(
                 *job.argv,
@@ -202,7 +206,7 @@ class BridgeManager:
                         tf.write(f"{time.time():.3f}\n")   # llegada de ESTA línea (para latencia de tool)
                     except Exception:
                         pass
-                    for ev in parse_claude_line(line):
+                    for ev in parse_claude_line(line, parse_state):
                         self._emit(job, ev)
             finally:
                 for _f in (rf, tf):
@@ -224,7 +228,14 @@ class BridgeManager:
         job.status = final
         job.ended_at = _now_iso()
         # Evento de estado FINAL con job_id: es la señal definitiva de fin para el stream SSE.
-        self._emit(job, status_event(final, job_id=job.id, extra={"returncode": job.returncode}))
+        # Si el proceso salió 0 pero el último `result` quedó INCOMPLETO (corte por tope de turnos o un
+        # tool sin terminar), lo marcamos acá para que la consola NO lo muestre como un éxito mudo.
+        final_extra: dict = {"returncode": job.returncode}
+        lr = parse_state.get("last_result") if isinstance(parse_state, dict) else None
+        if final == "success" and lr and lr.get("incomplete"):
+            final_extra.update(incomplete=True, stop_reason=lr.get("stop_reason"),
+                               num_turns=lr.get("num_turns"))
+        self._emit(job, status_event(final, job_id=job.id, extra=final_extra))
 
         # Callback de cierre (ej: absorber el turno en la memoria). No debe romper el job si falla.
         if job.on_complete is not None:

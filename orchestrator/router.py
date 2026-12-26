@@ -22,7 +22,8 @@ DEFAULT_CORE = ["recon-agent", "attack-surface-agent", "js-analyzer", "source-au
                 "chain-builder", "businesslogic-agent"]
 # Utilidades TRANSVERSALES: van en el roster de TODOS los ataques (Claude las puede usar siempre,
 # no dependen de que el mensaje/estado matchee). automation-agent = forjar tools / matar bucles.
-ALWAYS_INCLUDE = ["automation-agent"]
+# planner-agent = el CEREBRO: el principal lo consulta primero y ejecuta el plan que devuelve (Opus 5).
+ALWAYS_INCLUDE = ["planner-agent", "automation-agent"]
 # Núcleo de RAZONAMIENTO: se GARANTIZA en turnos profundos (cuando el router elige opus). Antes estos
 # casi nunca entraban al roster de 6 (sin signals), así que el pensamiento lateral / correlación /
 # escepticismo quedaban desaprovechados justo en los turnos donde más valen.

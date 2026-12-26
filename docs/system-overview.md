@@ -1,5 +1,7 @@
 # Arquitectura — Visión general del sistema
 
+> Dos etapas separadas: (1) CI/CD / análisis estático defensivo y (2) pentest autorizado ofensivo. Detalle, modelos y la frontera de PoC/CVP: ver [ETAPAS.md](ETAPAS.md).
+
 > RedTeamAI es una plataforma web de **pentest autorizado para un solo operador**. El pentester define las Reglas de Compromiso (RoE) desde el navegador, escribe una orden en lenguaje natural, y el sistema lanza a **Claude** (vía `claude -p`) para que ataque el objetivo **dentro de los límites**, mostrando todo en una consola en vivo. La IA local (Ollama) hace tareas baratas y cerradas; Claude hace el razonamiento y la explotación.
 
 ## Para entender rápido (nivel jr)

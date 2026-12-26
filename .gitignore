@@ -21,3 +21,6 @@ observability/kb/
 .env.*
 *.pem
 *.key
+# backups locales (contienen copias .orig de config.json con claves reales): nunca versionar
+.backup-*/
+*.orig
