@@ -85,6 +85,43 @@
     </div>
   </div>
 
+  <h2>APIs free · apoyo con rotación</h2>
+  <div class="card laicard" id="faCard">
+    <div class="ch"><span class="dot" id="faDot"></span> APIs free (OpenAI-compatibles) — apoyo
+      <label class="switch" title="Activar / desactivar las APIs free">
+        <input type="checkbox" id="faToggle" onchange="faToggle()"><span class="sl"></span>
+      </label>
+    </div>
+    <div class="cd" id="faState">cargando…</div>
+    <div id="faCfg" style="display:none;margin-top:10px">
+      <div class="hint" style="margin-bottom:8px">Cuando una tarea de <b>apoyo</b> no la resuelve Ollama (o está apagado), la hacen estas APIs <b>gratis</b> en vez de tu Claude pago. Si una key se agota, <b>rota</b> a la siguiente con el mismo pedido. El <b>motor del pentest</b> siempre es tu cuenta de Claude. Sacá <code>base_url</code> + modelo de cualquier proveedor de <a href="https://github.com/jtig37/free-llm-api-resources" target="_blank" rel="noopener">este repo</a> o <a href="https://github.com/open-free-llm-api/awesome-freellm-apis" target="_blank" rel="noopener">este otro</a>.</div>
+
+      <div id="faList"></div>
+
+      <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
+        <div class="ch" style="font-size:12px">Agregar proveedor</div>
+        <div class="field"><label>Preset</label>
+          <select id="faPreset" class="inp" onchange="faPreset()"><option value="">— elegí uno o cargá a mano —</option></select>
+        </div>
+        <div class="field"><label>Nombre</label><input id="faName" class="inp" placeholder="Groq"></div>
+        <div class="field"><label>base_url</label><input id="faUrl" class="inp" placeholder="https://api.groq.com/openai/v1"></div>
+        <div class="field"><label>Modelo</label><input id="faModel" class="inp" placeholder="llama-3.3-70b-versatile"></div>
+        <div class="field"><label>API key</label><input id="faKey" class="inp" type="password" placeholder="tu key — se guarda cifrada"></div>
+        <div class="ca"><button class="btn p sm" onclick="faAdd(this)">+ Agregar</button></div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
+        <div class="ch" style="font-size:12px">Quién hace cada tarea</div>
+        <div id="faRouting"></div>
+        <div class="ca"><button class="btn sm" onclick="faSaveRouting(this)">Guardar ruteo</button></div>
+        <div class="hint">Orden en que se intenta cada tarea de apoyo. Lo pesado (leer archivos, juez) conviene arrancarlo en Free; lo chico, en Ollama.</div>
+      </div>
+    </div>
+    <div id="faOff" style="display:none;margin-top:8px" class="hint">
+      APIs free <b>desactivadas</b>: el apoyo lo hace Ollama (si está prendido) y, si no, tu cuenta de Claude.
+    </div>
+  </div>
+
   <h2>Estado de los subsistemas</h2>
   <div class="grid" id="grid"><div class="cd">cargando…</div></div>
 
@@ -170,6 +207,70 @@ async function laiSave(){
     const d=await r.json(); toast(d.ok?'✓ guardado':'✖ '+(d.error||'falló')); if(d.ok) laiRender(d);
   }catch(e){ toast('✖ error de red'); }
 }
+// ---- APIs free: toggle, proveedores, ruteo (endpoints /api/system/free-api) ----
+const FA_PRESETS=[
+ {n:'Groq', u:'https://api.groq.com/openai/v1', m:'llama-3.3-70b-versatile'},
+ {n:'OpenRouter', u:'https://openrouter.ai/api/v1', m:'meta-llama/llama-3.3-70b-instruct:free'},
+ {n:'Google Gemini', u:'https://generativelanguage.googleapis.com/v1beta/openai', m:'gemini-1.5-flash'},
+ {n:'Mistral', u:'https://api.mistral.ai/v1', m:'mistral-small-latest'},
+ {n:'NVIDIA NIM', u:'https://integrate.api.nvidia.com/v1', m:'meta/llama-3.1-70b-instruct'},
+ {n:'Cerebras', u:'https://api.cerebras.ai/v1', m:'llama-3.3-70b'},
+];
+const FA_ORDER=[{v:'local,free',t:'Ollama → Free'},{v:'free,local',t:'Free → Ollama'},{v:'local',t:'Solo Ollama'},{v:'free',t:'Solo Free'}];
+const FA_TASKLABEL={classify:'Clasificar/rutear',route:'¿Necesita Claude?',summarize:'Resumir',analyze:'Leer archivos',judge:'Juez de calidad'};
+let FA_TASKS=['classify','route','summarize','analyze','judge'];
+function faPresetInit(){ const s=$('faPreset'); FA_PRESETS.forEach((p,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=p.n; s.appendChild(o); }); }
+function faPreset(){ const i=$('faPreset').value; if(i===''){return;} const p=FA_PRESETS[+i]; $('faName').value=p.n; $('faUrl').value=p.u; $('faModel').value=p.m; }
+function faRender(d){
+  const on=!!d.enabled, provs=d.providers||[], usable=d.usable||0;
+  $('faToggle').checked=on; $('faCfg').style.display=on?'block':'none'; $('faOff').style.display=on?'none':'block';
+  const card=$('faCard'); card.classList.remove('s-up','s-down','s-warn');
+  if(!on){ card.classList.add('s-warn'); $('faState').textContent='Desactivadas — el apoyo lo hace Ollama o tu cuenta de Claude.'; }
+  else if(usable>0){ card.classList.add('s-up'); $('faState').textContent=usable+' proveedor(es) listos · rotación activa'; }
+  else { card.classList.add('s-down'); $('faState').textContent='Activadas, pero sin proveedores usables — agregá uno abajo.'; }
+  $('faList').innerHTML=provs.length?provs.map(p=>{
+    const stat=!p.enabled?'<span class="st-warn">off</span>':(p.cooling?('<span class="st-down">enfriando '+p.cooldown_s+'s</span>'):'<span class="st-up">ok</span>');
+    return `<div class="card" style="margin-bottom:6px"><div class="ch" style="font-size:12px"><span class="dot"></span> ${esc(p.name||'(sin nombre)')} <span style="margin-left:auto">${stat}</span></div>
+      <div class="cd" style="font-size:11px">${esc(p.model||'(modelo por defecto)')} · ${esc(p.base_url||'')} · key ${p.has_key?('✓ '+esc(p.key_fp||'')):'—'}${p.fails?(' · '+p.fails+' fallos'):''}</div>
+      <div class="ca"><button class="btn sm" onclick="faToggleProv('${esc(p.id)}',${p.enabled?0:1})">${p.enabled?'Deshabilitar':'Habilitar'}</button>
+      <button class="btn sm" onclick="faDel('${esc(p.id)}',this)">Borrar</button></div></div>`;
+  }).join(''):'<div class="hint">Sin proveedores. Agregá uno abajo.</div>';
+  const routing=d.routing||{};
+  $('faRouting').innerHTML=FA_TASKS.map(t=>{
+    const cur=(routing[t]||[]).join(',');
+    const opts=FA_ORDER.map(o=>`<option value="${o.v}"${o.v===cur?' selected':''}>${o.t}</option>`).join('');
+    return `<div class="field"><label>${esc(FA_TASKLABEL[t]||t)}</label><select class="inp fa-rt" data-task="${esc(t)}">${opts}</select></div>`;
+  }).join('');
+}
+async function faLoad(){ try{ const r=await fetch('/api/system/free-api'); if(!r.ok) return; const d=await r.json(); if(d.tasks) FA_TASKS=d.tasks; faRender(d); }catch(e){} }
+async function faToggle(){
+  const en=$('faToggle').checked;
+  try{ const r=await fetch('/api/system/free-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:en})});
+    const d=await r.json(); if(!d.ok){ toast('✖ '+(d.error||'falló')); $('faToggle').checked=!en; return; }
+    toast(en?'✓ APIs free activadas':'✓ APIs free desactivadas'); faLoad();
+  }catch(e){ toast('✖ error de red'); $('faToggle').checked=!en; }
+}
+async function faAdd(btn){
+  const body={name:$('faName').value.trim(),base_url:$('faUrl').value.trim(),model:$('faModel').value.trim(),api_key:$('faKey').value.trim()};
+  if(!body.base_url||!body.api_key){ toast('✖ faltan base_url o key'); return; }
+  if(btn) btn.disabled=true;
+  try{ const r=await fetch('/api/system/free-api/provider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json(); if(d.ok){ toast('✓ proveedor agregado'); ['faName','faUrl','faModel','faKey'].forEach(id=>$(id).value=''); $('faPreset').value=''; faLoad(); } else toast('✖ '+(d.error||'falló'));
+  }catch(e){ toast('✖ error de red'); }
+  if(btn) btn.disabled=false;
+}
+async function faToggleProv(id,en){ try{ await fetch('/api/system/free-api/provider/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!!en})}); faLoad(); }catch(e){ toast('✖ error de red'); } }
+async function faDel(id,btn){ if(btn) btn.disabled=true; try{ await fetch('/api/system/free-api/provider/'+id,{method:'DELETE'}); toast('✓ borrado'); faLoad(); }catch(e){ toast('✖ error de red'); } }
+async function faSaveRouting(btn){
+  const routing={}; document.querySelectorAll('.fa-rt').forEach(s=>{ routing[s.dataset.task]=s.value.split(','); });
+  if(btn) btn.disabled=true;
+  try{ const r=await fetch('/api/system/free-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({routing})});
+    const d=await r.json(); toast(d.ok?'✓ ruteo guardado':'✖ '+(d.error||'falló'));
+  }catch(e){ toast('✖ error de red'); }
+  if(btn) btn.disabled=false;
+}
+faPresetInit();
+faLoad();
 laiLoad();
 load();
 setInterval(load, 20000);   // auto-refresh cada 20s

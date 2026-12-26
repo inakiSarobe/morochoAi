@@ -287,8 +287,8 @@ def build_allchats_db(out_path: str | None = None, user_prefix: str | None = Non
                     e = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if e.get("type") == "ai_token" and e.get("text"):
-                    texts.append(e["text"])
+                if e.get("type") == "ai_token" and e.get("text") and not e.get("tab"):
+                    texts.append(e["text"])   # el texto de subagentes (tab) NO entra al transcript
             transcript = " ".join(texts)[:300000]
         conn.execute("INSERT INTO chats VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             j["job_id"], j["engagement"], j["ts"],

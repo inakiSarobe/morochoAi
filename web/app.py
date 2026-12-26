@@ -37,7 +37,10 @@ from roe import store as roe_store                  # noqa: E402
 from roe.model import categories_catalog            # noqa: E402
 from memory import store as mem_store, vmemory      # noqa: E402
 from orchestrator import router as orouter, ollama_client  # noqa: E402
+from orchestrator import support_ai            # noqa: E402  (capa de apoyo: cascada local→free→Claude)
+from orchestrator import free_api_client       # noqa: E402  (estado de las APIs free para el panel)
 from orchestrator import parallel_agents  # noqa: E402  (dispatcher paralelo del plan - Fase 2)
+from orchestrator import prompt_refiner  # noqa: E402  (etapa de refinamiento Opus 5 → Opus 5 → subagentes)
 from tools_forge import forge                       # noqa: E402
 import rtai_common                                  # noqa: E402
 import analytics                                     # noqa: E402
@@ -719,6 +722,9 @@ def health(request: Request):
                   "tools": len(forge.list_all())},
         "model": CONFIG["engine"]["claude_model"],
         "models": CONFIG["engine"].get("models", [CONFIG["engine"]["claude_model"]]),
+        # Etapa de refinamiento (Opus 5 → Opus 5): el panel usa esto para mostrar/ocultar el toggle.
+        "refiner": {"enabled": prompt_refiner.enabled(),
+                    "require_approval": prompt_refiner.require_approval()},
     }
     if admin:      # estado del sistema (claude/ollama/memoria/mcp): SOLO admin
         out.update({
@@ -942,6 +948,75 @@ async def local_ai_set(request: Request):
             "timeout_s": int(h.get("timeout_s", 120))}
 
 
+# ---- APIs free (capa de apoyo con rotación de keys) ----------------------------------------------
+_FREE_API_TASKS = ["classify", "route", "summarize", "analyze", "judge"]
+
+
+@app.get("/api/system/free-api")
+def free_api_get(request: Request):
+    """Estado de la capa de APIs free: toggle, proveedores (SIN keys), enfriamientos y ruteo por tarea."""
+    h = _sys_safe(lambda: free_api_client.health(), {}) or {}
+    routing = _sys_safe(lambda: support_ai.health().get("routing", {}), {}) or {}
+    return {
+        "enabled": bool(h.get("enabled")),
+        "providers": h.get("providers", []),
+        "count": int(h.get("count", 0)),
+        "usable": int(h.get("usable", 0)),
+        "routing": routing,
+        "tasks": _FREE_API_TASKS,
+    }
+
+
+@app.post("/api/system/free-api")
+async def free_api_set(request: Request):
+    """Activa/desactiva la capa free y/o guarda el ruteo por tarea (solo admin)."""
+    if not bool(request.state.user.get("is_admin")):
+        return JSONResponse({"ok": False, "error": "no autorizado"}, status_code=403)
+    b = await request.json()
+    if "enabled" in b:
+        auth_store.set_free_api_enabled(bool(b.get("enabled")))
+    if isinstance(b.get("routing"), dict):
+        auth_store.set_free_api_routing(b["routing"])
+    h = _sys_safe(lambda: free_api_client.health(), {}) or {}
+    return {"ok": True, "enabled": bool(h.get("enabled")), "providers": h.get("providers", []),
+            "usable": int(h.get("usable", 0))}
+
+
+@app.post("/api/system/free-api/provider")
+async def free_api_provider_add(request: Request):
+    """Agrega un proveedor free (base_url OpenAI-compatible + key + modelo). La key se guarda cifrada."""
+    if not bool(request.state.user.get("is_admin")):
+        return JSONResponse({"ok": False, "error": "no autorizado"}, status_code=403)
+    b = await request.json()
+    base_url = (b.get("base_url") or "").strip()
+    api_key = (b.get("api_key") or "").strip()
+    if not base_url or not api_key:
+        return JSONResponse({"ok": False, "error": "faltan base_url o api_key"}, status_code=400)
+    pid = auth_store.free_api_add_provider((b.get("name") or "").strip(), base_url, api_key,
+                                           (b.get("model") or "").strip())
+    return {"ok": True, "id": pid, "providers": auth_store.free_api_providers()}
+
+
+@app.post("/api/system/free-api/provider/{pid}")
+async def free_api_provider_update(pid: str, request: Request):
+    """Edita un proveedor (nombre/base_url/modelo/habilitado, y opcionalmente una key nueva)."""
+    if not bool(request.state.user.get("is_admin")):
+        return JSONResponse({"ok": False, "error": "no autorizado"}, status_code=403)
+    b = await request.json()
+    patch = {k: b[k] for k in ("name", "base_url", "model", "enabled", "api_key") if k in b}
+    ok = auth_store.free_api_update_provider(pid, patch)
+    return {"ok": ok, "providers": auth_store.free_api_providers()}
+
+
+@app.delete("/api/system/free-api/provider/{pid}")
+def free_api_provider_delete(pid: str, request: Request):
+    """Borra un proveedor free."""
+    if not bool(request.state.user.get("is_admin")):
+        return JSONResponse({"ok": False, "error": "no autorizado"}, status_code=403)
+    ok = auth_store.free_api_delete_provider(pid)
+    return {"ok": ok, "providers": auth_store.free_api_providers()}
+
+
 @app.get("/system", response_class=HTMLResponse)
 def system_page():
     f = STATIC / "system.html"
@@ -1135,7 +1210,7 @@ def _process_relay_handoffs(eng_safe: str, completed_job, user_id: int,
                 # Absorber el turno
                 try:
                     texts = [ev["text"] for ev in _bridge.read_persisted_events(job)
-                             if ev.get("type") == "ai_token" and ev.get("text")]
+                             if ev.get("type") == "ai_token" and ev.get("text") and not ev.get("tab")]
                     joined = " ".join(texts).strip()
                 except Exception:
                     joined = ""
@@ -1143,8 +1218,8 @@ def _process_relay_handoffs(eng_safe: str, completed_job, user_id: int,
                     mem_store.add_turn(eng, "assistant", joined[:1500])
                     def _digest():
                         try:
-                            d = ollama_client.summarize(joined[:8000], max_words=110,
-                                                        engagement=eng, job_id=job.id)
+                            d = support_ai.summarize(joined[:8000], max_words=110,
+                                                      engagement=eng, job_id=job.id)
                             mem_store.add_digest(eng, d or joined[:400])
                         except Exception:
                             try:
@@ -1193,6 +1268,27 @@ def _process_relay_handoffs(eng_safe: str, completed_job, user_id: int,
 
 
 # ------------------------------------------------------------------ attack
+@app.post("/api/attack/refine")
+async def attack_refine(request: Request):
+    # Etapa de refinamiento (Opus 5 → Opus 5): el panel pide ACÁ el prompt mejorado para que el operador
+    # lo revise/edite ANTES de lanzar. El refinador mejora la CALIDAD (claridad/estructura); NO reescribe
+    # para evadir el clasificador ni agrega exploits/PoC (devuelve flagged=REFUSE si lo detecta). El turno
+    # de ataque real igual pasa por el mismo clasificador de Claude 5.
+    body = await request.json()
+    visible = auth_scope.safe_name(body.get("engagement") or "default")
+    engagement = _scoped(request, visible)
+    message = (body.get("message") or "").strip()
+    if not message:
+        return JSONResponse({"ok": False, "error": "mensaje vacio"}, status_code=400)
+    if not prompt_refiner.enabled():
+        return {"ok": True, "enabled": False, "refined": message, "original": message, "changed": False}
+    rr = await asyncio.to_thread(prompt_refiner.refine, message, engagement)
+    return {"ok": True, "enabled": True, "require_approval": prompt_refiner.require_approval(),
+            "refined": rr["refined"], "original": rr["original"], "changed": rr["changed"],
+            "flagged": rr["flagged"], "flag_reason": rr["flag_reason"], "model": rr["model"],
+            "error": rr["error"]}
+
+
 @app.post("/api/attack")
 async def attack(request: Request):
     body = await request.json()
@@ -1208,6 +1304,18 @@ async def attack(request: Request):
     ok, why = roe.is_valid()
     if not ok:
         return JSONResponse({"ok": False, "error": f"RoE invalida: {why}"}, status_code=400)
+
+    # Etapa de refinamiento (Opus 5 → Opus 5) "go directo": si el refinador corre SIN pedir aprobación
+    # y el cliente no mandó un texto ya aprobado, mejoramos la CALIDAD de la orden acá. Si el refinador
+    # marca el pedido (REFUSE: fuera de alcance / posible evasión) NO se toca: va la orden original.
+    if (prompt_refiner.enabled() and not prompt_refiner.require_approval()
+            and not body.get("already_refined")):
+        try:
+            _rr = await asyncio.to_thread(prompt_refiner.refine, message, engagement)
+            if _rr.get("changed") and not _rr.get("flagged"):
+                message = _rr["refined"]
+        except Exception:
+            pass
 
     # arma la invocacion (system prompt + RoE + RAG + contexto compacto)
     eng_safe = engagement                       # ya es la clave interna segura
@@ -1334,7 +1442,7 @@ async def attack(request: Request):
         # absorbe el turno: guarda el texto de la IA + actualiza el resumen rodante (memoria compacta)
         try:
             texts = [ev["text"] for ev in _bridge.read_persisted_events(job)
-                     if ev.get("type") == "ai_token" and ev.get("text")]
+                     if ev.get("type") == "ai_token" and ev.get("text") and not ev.get("tab")]
             joined = " ".join(texts).strip()
         except Exception:
             joined = ""
@@ -1343,8 +1451,8 @@ async def attack(request: Request):
 
             def _digest():   # digest de ESTE turno, UNA vez (no re-comprime → sin degradación exponencial)
                 try:
-                    d = ollama_client.summarize(joined[:8000], max_words=110,
-                                                engagement=eng_safe, job_id=job.id)
+                    d = support_ai.summarize(joined[:8000], max_words=110,
+                                             engagement=eng_safe, job_id=job.id)
                     mem_store.add_digest(eng_safe, d or joined[:400])
                 except Exception:
                     try:
@@ -2606,7 +2714,7 @@ def _resume_job_on_complete(task_id, user_id, account_id, orig_message):
             pass
         try:
             texts = [ev["text"] for ev in _bridge.read_persisted_events(job)
-                     if ev.get("type") == "ai_token" and ev.get("text")]
+                     if ev.get("type") == "ai_token" and ev.get("text") and not ev.get("tab")]
             joined = " ".join(texts).strip()
             if joined:
                 mem_store.add_turn(task_id, "assistant", joined[:1500])

@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 import rtai_common
-from orchestrator import ollama_client
+from orchestrator import support_ai   # capa de apoyo: cascada local→free→Claude (juez)
 from memory import store as mem_store
 from eval import store as eval_store, judge_prompts as prompts
 
@@ -121,8 +121,8 @@ def judge_trace(job_id: str, force: bool = False) -> dict[str, Any]:
     parsed = None
     t0 = time.time()
     for attempt in range(2):
-        raw = ollama_client.complete(prompts.build_user_prompt(digest), system=prompts.SYSTEM,
-                                     fmt_json=True, model=model, tag="judge", timeout_s=timeout)
+        raw = support_ai.complete(prompts.build_user_prompt(digest), system=prompts.SYSTEM,
+                                  fmt_json=True, model=model, tag="judge", timeout_s=timeout)
         if raw is None:
             return _fail("ollama_no_response", attempt)
         try:

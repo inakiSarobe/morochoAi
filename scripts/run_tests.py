@@ -29,6 +29,7 @@ CORE = [
     "security/tests_plan.py",
     "security/tests_plan_ui.py",
     "security/tests_report.py",
+    "security/tests_free_api.py",
 ]
 
 # Necesitan el layout /app, servicios (DB, red, embeddings, ollama) o modulos del motor:

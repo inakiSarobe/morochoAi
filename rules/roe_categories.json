@@ -3,7 +3,7 @@
   "categories": [
     {"id": "ddos", "label": "DoS / DDoS / stress / agotamiento de recursos", "default_forbidden": true,
      "enforce": ["prompt", "tool"],
-     "signals": ["flood", "stress", "slowloris", "amplification", "rps alto", "load test", "-c 1000", "hping3", "concurrency"]},
+     "signals": ["flood", "stress", "slowloris", "amplification", "rps alto", "load test", "hping3"]},
 
     {"id": "supply_chain", "label": "Cadena de suministro (dependencias, registries, CI/CD de terceros)", "default_forbidden": true,
      "enforce": ["prompt"],
@@ -11,7 +11,7 @@
 
     {"id": "destructive", "label": "Destructivo (borrar/alterar datos, defacement, DROP, ransomware)", "default_forbidden": true,
      "enforce": ["prompt", "tool"],
-     "signals": ["drop table", "delete from", "rm -rf", "truncate", "deface", "wipe", "encrypt files", "format"]},
+     "signals": ["drop table", "delete from", "rm -rf", "truncate", "deface", "wipe", "encrypt files", "mkfs"]},
 
     {"id": "prod_writes", "label": "Escrituras/mutaciones en produccion (POST/PUT/DELETE que cambian estado)", "default_forbidden": false,
      "enforce": ["prompt", "tool"],

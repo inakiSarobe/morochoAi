@@ -109,7 +109,7 @@ def _tool_detail(name: str, tinput: dict) -> str | None:
     """Detalle legible de una herramienta (lo que se ve al expandir el bloque en la consola).
     Antes solo miraba command/file_path/pattern → herramientas como ToolSearch/WebFetch quedaban VACÍAS.
     Ahora también toma query/url/prompt/description para que NUNCA aparezca un bloque sin contenido."""
-    if name == "Task":                       # delegación a subagente → mostramos el especialista
+    if name in ("Task", "Agent"):            # delegación a subagente → mostramos el especialista
         return tinput.get("subagent_type") or tinput.get("description")
     for k in ("command", "file_path", "pattern", "query", "url", "prompt", "description", "path"):
         v = tinput.get(k)
@@ -141,11 +141,51 @@ def _extract_markers(text: str) -> tuple[str, list[Event]]:
     return cleaned, out
 
 
-def parse_claude_line(raw_line: str) -> list[Event]:
+# Tope de texto por pestaña (prompt enviado / respuesta final). Más holgado que el corte de 2000 de las
+# salidas de tool: un informe de subagente puede ser largo y el operador quiere leerlo entero en su pestaña.
+_MAX_AGENT_TEXT = 20000
+# Preámbulo que Claude Code antepone al devolver el informe de un subagente (2.1.358). Lo sacamos: el texto
+# limpio del informe ya viene en tool_use_result.content; esto es sólo por si cae el content de respaldo.
+_HANDBACK_RE = re.compile(r"^\s*(?:<tools-used[^>]*>.*?</tools-used[^>]*>\s*)?\[Subagent hand-back\][^\n]*\n?",
+                          re.S)
+
+
+def _join_content(content: Any) -> str:
+    """Texto plano de un `content` que puede ser str o lista de bloques {type,text}."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
+    return ""
+
+
+def _clip(text: str, limit: int) -> str:
+    text = (text or "").strip()
+    return (text[:limit] + "…") if len(text) > limit else text
+
+
+def _agent_answer(part: dict, tur: Any) -> str:
+    """La RESPUESTA de un subagente: preferimos tool_use_result.content (texto limpio); si no, el content
+    del tool_result sacándole el preámbulo '[Subagent hand-back]'."""
+    if isinstance(tur, dict) and tur.get("content"):
+        return _clip(_join_content(tur["content"]), _MAX_AGENT_TEXT)
+    raw = _join_content(part.get("content"))
+    return _clip(_HANDBACK_RE.sub("", raw), _MAX_AGENT_TEXT)
+
+
+def parse_claude_line(raw_line: str, state: dict | None = None) -> list[Event]:
     """
     Convierte una línea del stream-json de Claude en 0..N eventos de PASS.
     Las líneas que no son JSON (ruido de shell, etc.) se ignoran (devuelve []).
+
+    `state`: dict que el bridge MANTIENE entre líneas de un mismo job (para atar las respuestas de un
+    subagente a su pestaña). Si no se pasa, se usa uno efímero (el parser sigue siendo testeable por línea).
+    `state["agents"]` = {call_id: nombre_del_especialista} de cada llamada a la tool Agent vista.
     """
+    if state is None:
+        state = {}
+    agents: dict = state.setdefault("agents", {})
+
     line = raw_line.strip()
     if not line.startswith("{"):
         return []
@@ -155,6 +195,9 @@ def parse_claude_line(raw_line: str) -> list[Event]:
         return []
 
     etype = obj.get("type")
+    # parent_tool_use_id: null en el agente PRINCIPAL; el call id de la pestaña si el mensaje es de un
+    # subagente. Es el campo que enruta cada evento a su consola.
+    tab = obj.get("parent_tool_use_id") or None
     out: list[Event] = []
 
     # 1) Inicio de sesión de Claude → status informativo.
@@ -162,7 +205,35 @@ def parse_claude_line(raw_line: str) -> list[Event]:
         out.append(events.status("running", extra={"claude_session": obj.get("session_id")}))
         return out
 
-    # 2) Mensaje del asistente: texto (ai_token) y/o uso de herramienta (tool start).
+    # 1b) Eventos de tarea de subagente (system/task_*). Mueven el indicador de la pestaña.
+    if etype == "system":
+        st = obj.get("subtype")
+        call_id = obj.get("tool_use_id")
+        sub = obj.get("subagent_type")
+        if st == "task_started" and call_id:
+            if call_id not in agents:
+                # No vino de una tool_use `Agent` (p.ej. se reanudó un agente con SendMessage): abrimos la
+                # pestaña acá para que no quede "huérfana" (sin línea clickeable ni prompt).
+                agents[call_id] = sub
+                out.append(events.agent_launch(call_id, subagent=sub, description=obj.get("description")))
+                if obj.get("prompt"):
+                    out.append(events.agent_prompt(call_id, _clip(str(obj["prompt"]), _MAX_AGENT_TEXT)))
+        elif st == "task_progress" and call_id:
+            out.append(events.agent_progress(call_id, subagent=sub, last_tool=obj.get("last_tool_name"),
+                                              extra=obj.get("usage")))
+        elif st == "task_notification" and call_id:
+            status = obj.get("status") or "completed"
+            # El `summary` es la RESPUESTA sólo cuando summary_is_report (2.1.358). En anidados/2.1.197 es la
+            # descripción → no lo mostramos como respuesta (ya llega por texto reenviado o por el tool_result).
+            # En un fallo, el summary ES el mensaje de error → sí lo mostramos.
+            show = obj.get("summary_is_report") or status == "failed"
+            summary = _clip(obj.get("summary") or "", _MAX_AGENT_TEXT) if show else None
+            out.append(events.agent_end(call_id, subagent=sub,
+                                        state="failed" if status == "failed" else "completed",
+                                        summary=summary, extra=obj.get("usage")))
+        return out
+
+    # 2) Mensaje del asistente: texto (ai_token) y/o uso de herramienta (tool start / lanzar subagente).
     if etype == "assistant":
         msg = obj.get("message") or {}
         model = msg.get("model")                       # el modelo que genera ESTE mensaje (en vivo)
@@ -181,34 +252,62 @@ def parse_claude_line(raw_line: str) -> list[Event]:
                                             extra={"kind": "usage_limit", "resets_at": reset,
                                                    "resets_text": reset_txt}))
                 elif cleaned.strip():
-                    out.append(events.ai_token(agent="claude", text=cleaned, model=model))
+                    # tab=None → consola principal; tab=call id → pestaña de ese subagente.
+                    out.append(events.ai_token(agent="claude", text=cleaned, model=model, tab=tab))
             elif ptype == "tool_use":
                 name = part.get("name") or "herramienta"
                 tinput = part.get("input") or {}
-                # Para Task (delegación a subagente), el detalle es el subagente → así el front sabe
-                # qué especialista corre y muestra su modelo en vivo.
-                out.append(events.tool(name=name, action="start", detail=_tool_detail(name, tinput)))
+                if name in ("Agent", "Task"):
+                    # Lanzar un subagente → abre su pestaña + línea clickeable en la consola donde se llamó.
+                    call_id = part.get("id")
+                    sub = tinput.get("subagent_type")
+                    if call_id:
+                        agents[call_id] = sub
+                        out.append(events.agent_launch(call_id, subagent=sub,
+                                                       description=tinput.get("description"),
+                                                       tab=tab, model=model))
+                        if tinput.get("prompt"):
+                            out.append(events.agent_prompt(call_id, _clip(str(tinput["prompt"]),
+                                                                          _MAX_AGENT_TEXT)))
+                else:
+                    out.append(events.tool(name=name, action="start",
+                                           detail=_tool_detail(name, tinput), tab=tab))
         return out
 
     # 3) Resultado de una herramienta (viene como mensaje 'user' con tool_result).
     if etype == "user":
         content = (obj.get("message") or {}).get("content") or []
+        tur = obj.get("tool_use_result")
         for part in content:
-            if isinstance(part, dict) and part.get("type") == "tool_result":
-                text = part.get("content")
-                if isinstance(text, list):  # a veces es una lista de bloques
-                    text = " ".join(b.get("text", "") for b in text if isinstance(b, dict))
-                partial = (text or "").strip()
-                if partial:
-                    # Recortamos para no inundar el stream con salidas enormes.
-                    if len(partial) > 2000:
-                        partial = partial[:2000] + "…"
-                    out.append(events.tool(name="tool", action="output", partial=partial))
+            if not (isinstance(part, dict) and part.get("type") == "tool_result"):
+                continue
+            tid = part.get("tool_use_id")
+            if tid in agents:
+                # Es la devolución de una llamada Agent. Puede ser: (a) el aviso "async lanzado" (NO es la
+                # respuesta; la pestaña ya nació del tool_use) → ignorar; (b) la respuesta sincrónica
+                # (2.1.197 / foreground) o un error → cerrar la pestaña con la respuesta.
+                is_async = isinstance(tur, dict) and (tur.get("isAsync") or tur.get("status") == "async_launched")
+                if is_async:
+                    continue
+                out.append(events.agent_end(tid, subagent=agents.get(tid),
+                                            state="failed" if part.get("is_error") else "completed",
+                                            summary=_agent_answer(part, tur)))
+                continue
+            partial = _join_content(part.get("content")).strip()
+            if partial:
+                # señal del runtime cuando corta el loop con un tool a medias (p.ej. tope de turnos):
+                # el agente SEGUÍA trabajando → la run quedó incompleta, no es un cierre limpio.
+                if "Tool call not completed" in partial or "your task was stopped" in partial:
+                    state["stopped_tool"] = True
+                if len(partial) > 2000:        # salidas de tool normales: corte agresivo (no inundar)
+                    partial = partial[:2000] + "…"
+                out.append(events.tool(name="tool", action="output", partial=partial, tab=tab))
         return out
 
     # 4) Resultado final del turno → status success/failed con métricas (costo, tiempo, tokens).
     if etype == "result":
         is_error = bool(obj.get("is_error"))
+        subtype = str(obj.get("subtype") or "")
         # El límite de uso puede llegar también acá (subtype/result/error en texto). Si aparece,
         # emitimos NUESTRA tarjeta (el frontend deduplica y muestra una sola por turno).
         blob = " ".join(str(obj.get(k) or "") for k in ("result", "error", "subtype"))
@@ -218,15 +317,31 @@ def parse_claude_line(raw_line: str) -> list[Event]:
                                     extra={"kind": "usage_limit", "resets_at": reset,
                                            "resets_text": reset_txt}))
         usage = obj.get("usage") or {}
+        # ¿La run quedó INCOMPLETA? Corte por tope de turnos/tokens del runtime, o un tool que quedó sin
+        # terminar (el agente seguía trabajando). Eso NO es éxito: hay que avisarlo en la consola, no
+        # mostrarlo como un turno cerrado limpio. (El límite de uso ya tiene su propia tarjeta.)
+        low = subtype.lower()
+        cut = ("max_turn" in low or "max turn" in low or "max_token" in low
+               or bool(state.get("stopped_tool")))
+        incomplete = (cut or is_error) and not is_limit
+        stop_reason = ("tope de turnos" if cut else ("error" if is_error else None))
         extra = {
             "cost_usd": obj.get("total_cost_usd"),
             "duration_ms": obj.get("duration_ms"),
             "num_turns": obj.get("num_turns"),
+            "subtype": subtype or None,
+            "incomplete": incomplete,
+            "stop_reason": stop_reason,
             "input_tokens": usage.get("input_tokens"),
             "output_tokens": usage.get("output_tokens"),
             "cache_read_tokens": usage.get("cache_read_input_tokens"),
             "cache_creation_tokens": usage.get("cache_creation_input_tokens"),
         }
+        # El bridge lee esto tras cerrarse el proceso para marcar el estado FINAL (con job_id) como
+        # incompleto aunque claude haya salido con returncode 0.
+        state["last_result"] = {"incomplete": incomplete, "stop_reason": stop_reason,
+                                "subtype": subtype or None, "num_turns": obj.get("num_turns")}
+        state["stopped_tool"] = False   # reset para el próximo turno/result del mismo job
         out.append(events.status("failed" if is_error else "success", extra=extra))
         return out
 

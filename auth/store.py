@@ -228,6 +228,159 @@ def set_local_ai_overrides(over: dict[str, Any]) -> None:
     set_settings(OWNER_ID, s)
 
 
+# ---------------- Free APIs (capa de apoyo: endpoints OpenAI-compatibles, con rotación de keys) --------
+# Igual que la IA local, vive en los settings del dueño (DB, volumen rw) porque config.json es :ro.
+# Las API keys se guardan CIFRADAS (pool.crypto / Fernet); NUNCA se devuelven en claro por la API.
+def _free_api_cfg() -> dict[str, Any]:
+    v = get_settings(OWNER_ID).get("free_api")
+    return v if isinstance(v, dict) else {}
+
+
+def _set_free_api_cfg(cfg: dict[str, Any]) -> None:
+    s = get_settings(OWNER_ID)
+    s["free_api"] = cfg
+    set_settings(OWNER_ID, s)
+
+
+def free_api_enabled(default: bool = False) -> bool:
+    """¿Está activada la capa de APIs free? Ausente -> `default` (apagada por defecto)."""
+    v = _free_api_cfg().get("enabled")
+    return bool(v) if isinstance(v, bool) else bool(default)
+
+
+def set_free_api_enabled(on: bool) -> None:
+    cfg = _free_api_cfg()
+    cfg["enabled"] = bool(on)
+    _set_free_api_cfg(cfg)
+
+
+def _fa_enc(plaintext: str) -> str:
+    from pool import crypto  # import diferido (evita ciclos en el arranque)
+    return crypto.encrypt(plaintext or "")
+
+
+def _fa_dec(token: str) -> str | None:
+    from pool import crypto
+    return crypto.decrypt(token or "")
+
+
+def _provider_public(p: dict[str, Any]) -> dict[str, Any]:
+    """Vista SEGURA (sin key en claro): para la API/UI."""
+    from pool import crypto
+    key_enc = p.get("key_enc") or ""
+    return {
+        "id": p.get("id"),
+        "name": p.get("name", ""),
+        "base_url": p.get("base_url", ""),
+        "model": p.get("model", ""),
+        "enabled": bool(p.get("enabled", True)),
+        "has_key": bool(key_enc),
+        "key_fp": crypto.fingerprint(key_enc) if key_enc else "",
+        "added_at": p.get("added_at"),
+    }
+
+
+def free_api_providers() -> list[dict[str, Any]]:
+    """Proveedores en vista SEGURA (sin keys en claro). Para la API/UI."""
+    provs = _free_api_cfg().get("providers")
+    provs = provs if isinstance(provs, list) else []
+    return [_provider_public(p) for p in provs if isinstance(p, dict)]
+
+
+def free_api_providers_internal() -> list[dict[str, Any]]:
+    """USO INTERNO (cliente): incluye la api_key DESCIFRADA, en el orden guardado (= prioridad).
+    Solo los habilitados y con key. NUNCA exponer por la API."""
+    provs = _free_api_cfg().get("providers")
+    provs = provs if isinstance(provs, list) else []
+    out: list[dict[str, Any]] = []
+    for p in provs:
+        if not isinstance(p, dict) or not p.get("enabled", True):
+            continue
+        key = _fa_dec(p.get("key_enc") or "")
+        if not key:
+            continue
+        out.append({
+            "id": p.get("id"),
+            "name": p.get("name", ""),
+            "base_url": (p.get("base_url") or "").strip(),
+            "model": (p.get("model") or "").strip(),
+            "api_key": key,
+        })
+    return out
+
+
+def free_api_add_provider(name: str, base_url: str, api_key: str, model: str = "") -> str:
+    cfg = _free_api_cfg()
+    provs = cfg.get("providers")
+    provs = provs if isinstance(provs, list) else []
+    pid = secrets.token_hex(6)
+    provs.append({
+        "id": pid,
+        "name": (name or "")[:80],
+        "base_url": (base_url or "").strip()[:300],
+        "model": (model or "").strip()[:120],
+        "key_enc": _fa_enc(api_key or ""),
+        "enabled": True,
+        "added_at": time.time(),
+    })
+    cfg["providers"] = provs
+    _set_free_api_cfg(cfg)
+    return pid
+
+
+def free_api_update_provider(pid: str, patch: dict[str, Any]) -> bool:
+    cfg = _free_api_cfg()
+    provs = cfg.get("providers") or []
+    hit = False
+    for p in provs:
+        if isinstance(p, dict) and p.get("id") == pid:
+            if "name" in patch:
+                p["name"] = str(patch["name"])[:80]
+            if "base_url" in patch:
+                p["base_url"] = str(patch["base_url"]).strip()[:300]
+            if "model" in patch:
+                p["model"] = str(patch["model"]).strip()[:120]
+            if "enabled" in patch:
+                p["enabled"] = bool(patch["enabled"])
+            if patch.get("api_key"):                      # solo si mandan una key nueva
+                p["key_enc"] = _fa_enc(str(patch["api_key"]))
+            hit = True
+            break
+    if hit:
+        cfg["providers"] = provs
+        _set_free_api_cfg(cfg)
+    return hit
+
+
+def free_api_delete_provider(pid: str) -> bool:
+    cfg = _free_api_cfg()
+    provs = cfg.get("providers") or []
+    new = [p for p in provs if not (isinstance(p, dict) and p.get("id") == pid)]
+    if len(new) != len(provs):
+        cfg["providers"] = new
+        _set_free_api_cfg(cfg)
+        return True
+    return False
+
+
+def free_api_routing() -> dict[str, Any]:
+    """Orden de tiers por tarea que el usuario configuró (parcial; el consumidor mergea con defaults)."""
+    v = _free_api_cfg().get("routing")
+    return v if isinstance(v, dict) else {}
+
+
+def set_free_api_routing(routing: dict[str, Any]) -> None:
+    cfg = _free_api_cfg()
+    clean: dict[str, Any] = {}
+    for task, order in (routing or {}).items():
+        if isinstance(order, list):
+            seq = [str(t) for t in order if t in ("local", "free")]
+            if seq:
+                clean[str(task)] = seq
+    cfg["routing"] = clean
+    _set_free_api_cfg(cfg)
+
+
 # ---------------- engagements (dueño por usuario) ----------------
 def engagement_touch(user_id: int, name: str) -> None:
     """Registra que este engagement (nombre visible) pertenece a este usuario. Idempotente."""

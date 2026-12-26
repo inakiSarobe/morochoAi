@@ -63,8 +63,11 @@ def _engine_cfg() -> dict:
 
 
 def _report_model(model: str | None = None) -> str:
+    # Etapa 1 — CI/CD / análisis estático (defensivo): usa el MEJOR modelo Claude 5 disponible.
+    # Preferencia: static_analysis_model > report_model > claude_model > default Claude 5.
     eng = _engine_cfg()
-    return (model or eng.get("report_model") or eng.get("claude_model") or "claude-sonnet-4-5")
+    return (model or eng.get("static_analysis_model") or eng.get("report_model")
+            or eng.get("claude_model") or "claude-opus-5-6")
 
 
 def build_claude_argv(prompt: str, engagement: str, model: str | None = None) -> tuple[list[str], dict, str]:
@@ -191,14 +194,15 @@ def analyze(payload, engagement: str, instruction: str = "", model: str = "claud
             analysis = _claude_oneshot(prompt, engagement) or ""
             used = "claude"
             if not analysis:
-                # fallback robusto: la IA local también recibe SOLO lo sanitizado (mismo prompt)
-                from orchestrator import ollama_client
-                analysis = ollama_client.summarize(prompt, max_words=max_words) or ""
-                used = "local (fallback)" if analysis else "none"
+                # fallback robusto: la capa de apoyo (local→free) también recibe SOLO lo sanitizado
+                from orchestrator import support_ai
+                analysis = support_ai.summarize(prompt, max_words=max_words) or ""
+                used = "apoyo (fallback)" if analysis else "none"
         elif model == "local":
-            from orchestrator import ollama_client
-            analysis = ollama_client.summarize(prompt, max_words=max_words) or ""
-            used = "local" if analysis else "none"
+            # "local" en el gateway = capa de apoyo: IA local y, si no da, APIs free (gratis igual)
+            from orchestrator import support_ai
+            analysis = support_ai.summarize(prompt, max_words=max_words) or ""
+            used = "apoyo" if analysis else "none"
     except Exception:
         analysis = analysis or ""
     return {"analysis": analysis, "firewall_report": report, "model": used}
