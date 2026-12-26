@@ -231,10 +231,16 @@ class BridgeManager:
         # Si el proceso salió 0 pero el último `result` quedó INCOMPLETO (corte por tope de turnos o un
         # tool sin terminar), lo marcamos acá para que la consola NO lo muestre como un éxito mudo.
         final_extra: dict = {"returncode": job.returncode}
-        lr = parse_state.get("last_result") if isinstance(parse_state, dict) else None
-        if final == "success" and lr and lr.get("incomplete"):
-            final_extra.update(incomplete=True, stop_reason=lr.get("stop_reason"),
-                               num_turns=lr.get("num_turns"))
+        lr = (parse_state.get("last_result") or {}) if isinstance(parse_state, dict) else {}
+        # También incompleta si quedaron tools/subagentes CANCELADOS al final: el "Tool call not completed"
+        # puede llegar DESPUÉS del `result` (p.ej. subagentes en paralelo que el runtime corta al cerrar),
+        # y ahí el result ya salió como "success". `stopped_tool` queda marcado hasta el cierre del proceso.
+        stopped_late = bool(parse_state.get("stopped_tool")) if isinstance(parse_state, dict) else False
+        if final == "success" and (lr.get("incomplete") or stopped_late):
+            final_extra.update(
+                incomplete=True,
+                stop_reason=lr.get("stop_reason") or "quedó trabajo sin terminar (subagentes/tools cancelados)",
+                num_turns=lr.get("num_turns"))
         self._emit(job, status_event(final, job_id=job.id, extra=final_extra))
 
         # Callback de cierre (ej: absorber el turno en la memoria). No debe romper el job si falla.
